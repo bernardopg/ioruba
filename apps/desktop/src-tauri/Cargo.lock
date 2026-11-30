@@ -34,9 +34,9 @@ dependencies = [
 
 [[package]]
 name = "android-usb-serial"
-version = "0.1.5"
+version = "0.1.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a48507c42c7d78b400375007f56d13147938af15944e39a13d8e04dda9259c78"
+checksum = "be45e345723b7861f46917744ee33e88491bde9eac6f01a5f818ea1f6c47f654"
 dependencies = [
  "libc",
  "nusb",
@@ -3731,9 +3731,9 @@ dependencies = [
 
 [[package]]
 name = "serial-codec"
-version = "0.1.1"
+version = "0.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b6f85ec634fad2518ce44d55734f715c23c5a307682c85223a0c9346ec35b96"
+checksum = "2ee7b78a5c85fba919943e0d90e67d7374ffda0f59e53e6db71c4a88580fd47b"
 dependencies = [
  "regex-lite",
  "serde",
@@ -3763,9 +3763,9 @@ dependencies = [
 
 [[package]]
 name = "serialplugin-core"
-version = "0.2.2"
+version = "0.2.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ad847ca8b3473bdd792e0062b3a4bf8caad1c904bb3dfc15a4e658da961edb63"
+checksum = "bbbe7fab3483898c8ce571bf3ac9e0ac45af14762722d4067871e40954feb422"
 dependencies = [
  "android-usb-serial",
  "jni 0.21.1",
@@ -4437,9 +4437,9 @@ dependencies = [
 
 [[package]]
 name = "tauri-plugin-serialplugin"
-version = "4.2.2"
+version = "4.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4f58ea596175b4cd090346623c72cac84a0fa3466b6e0d8d3f493ff1f585ad34"
+checksum = "48bedec0480d919cbd5a33824a357c4674599fa9056961be02e3751f567cc83c"
 dependencies = [
  "log",
  "serde",
