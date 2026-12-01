@@ -188,7 +188,8 @@ jobs:
           npm ci
           npm run test:release
           npm --workspace @ioruba/desktop run test -- src/lib/changelog.test.ts
-          npm run docs:prepare-site
+          npm run docs:test
+          npm run docs:build
 
       - name: Commit, tag and push
         if: steps.gate.outputs.release == 'true'
@@ -219,7 +220,7 @@ jobs:
         run: |
           set -euo pipefail
           gh workflow run release.yml --ref main -f release_tag="$TAG"
-          gh workflow run pages.yml --ref main
+          gh workflow run docs-site.yml --ref main
           sleep 10
           url=$(gh run list --workflow release.yml --limit 1 --json url --jq '.[0].url')
           echo "- Release iniciada: $url" >> "$GITHUB_STEP_SUMMARY"

@@ -119,18 +119,20 @@ listam o que pode sair.
 
 ## Site de documentação
 
-`pages.yml` gera o site uma vez por destino e publica em:
+O `docs-site.yml` gera o site com `scripts/site/build.mjs` (o build falha em
+qualquer link interno quebrado) e publica na **Hostinger**,
+`https://ioruba.bebitterbebetter.com.br`. A raiz do subdomínio é
+`public_html/ioruba` dentro do site BeBitter, cujo deploy exclui esse
+diretório (`scripts/deploy.ts` no BeBitter). O deploy confere o caminho contra
+o padrão de subdomínio e o marcador `.ioruba-docs-root`, faz backup em
+`~/backups/ioruba-docs` (mantém 5), sincroniza com
+`rsync --delete --delay-updates`, testa o site no ar (o `revision.txt` novo,
+páginas, assets, índice de busca, 404, redirect para HTTPS) e restaura o
+backup se o teste falhar.
 
-- **Hostinger**, `https://ioruba.bebitterbebetter.com.br` (canônico). A raiz
-  do subdomínio é `public_html/ioruba` dentro do site BeBitter, cujo deploy
-  exclui esse diretório (`scripts/deploy.ts` no BeBitter). O deploy confere o
-  caminho contra o padrão de subdomínio e o marcador `.ioruba-docs-root`, faz
-  backup em `~/backups/ioruba-docs` (mantém 5), sincroniza com
-  `rsync --delete --delay-updates`, testa o site no ar (o `revision.txt` novo,
-  páginas, assets, 404, redirect para HTTPS) e restaura o backup se o teste
-  falhar.
-- **GitHub Pages**, `https://bernardopg.github.io/ioruba/`, para links antigos
-  continuarem funcionando.
+O GitHub Pages não recebe mais deploy. `https://bernardopg.github.io/ioruba/`
+serve um stub de redirecionamento único que leva cada caminho antigo ao mesmo
+caminho no domínio novo.
 
 O environment `hostinger-docs` guarda a chave SSH (`HOSTINGER_SSH_KEY`, usada
 só por este deploy), a chave do servidor fixada (`HOSTINGER_KNOWN_HOSTS`) e as

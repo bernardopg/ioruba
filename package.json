@@ -10,7 +10,10 @@
     "fsevents": false
   },
   "scripts": {
-    "docs:prepare-site": "node scripts/build-pages.mjs",
+    "docs:build": "node scripts/site/build.mjs",
+    "docs:test": "node --test scripts/site/*.test.mjs",
+    "docs:serve": "npm run docs:build && python3 -m http.server 4000 --directory _site",
+    "brand:generate": "python3 scripts/brand/generate.py",
     "desktop:dev": "npm --workspace @ioruba/desktop run dev",
     "desktop:watch": "npm --workspace @ioruba/desktop run tauri dev",
     "desktop:icons": "npm --workspace @ioruba/desktop run icons:generate",
@@ -34,7 +37,7 @@
     "security:secrets:gitleaks": "gitleaks detect --source . --redact --no-banner",
     "security:secrets:trufflehog": "trufflehog git file://. --branch HEAD --results=verified,unknown --fail --no-update",
     "security:secrets": "npm run security:secrets:gitleaks && npm run security:secrets:trufflehog",
-    "release:check": "npm audit && npm run verify && npm run rust:audit && npm run firmware:test && npm run firmware:test:pins && npm run firmware:test:wide && npm run firmware:test:runtime && npm run firmware:compile:matrix && npm run lint:scripts && npm run test:installer && npm run test:packaging && npm run test:release && npm run security:secrets && npm run docs:prepare-site",
+    "release:check": "npm audit && npm run verify && npm run rust:audit && npm run firmware:test && npm run firmware:test:pins && npm run firmware:test:wide && npm run firmware:test:runtime && npm run firmware:compile:matrix && npm run lint:scripts && npm run test:installer && npm run test:packaging && npm run test:release && npm run security:secrets && npm run docs:test && npm run docs:build",
     "verify": "npm run shared:typecheck && npm run desktop:typecheck && npm run shared:test && npm run desktop:test && npm run rust:test && npm run desktop:build",
     "ci": "npm run verify && npm run firmware:compile",
     "test:linux:app": "node --test scripts/test-linux-app.mjs",
@@ -44,5 +47,12 @@
   "engines": {
     "node": ">=26.13.1",
     "npm": ">=12.2.2"
+  },
+  "devDependencies": {
+    "@fontsource/instrument-sans": "^5.3.0",
+    "@fontsource/jetbrains-mono": "^5.3.0",
+    "@fontsource/space-grotesk": "^5.3.0",
+    "highlight.js": "^11.12.0",
+    "marked": "^18.4.0"
   }
 }

@@ -167,7 +167,7 @@ Apagar apenas `ioruba-state.json` restaura defaults seguros. Faça backup antes.
 | `packages/shared` | Tipos, defaults, protocolo, validação, presets e matemática. |
 | `firmware/arduino/ioruba-controller` | Firmware parametrizável e testes host. |
 | `docs` | Guias, suporte, roadmap, planos e traduções. |
-| `docs-site` | Layout/navegação/estilo do GitHub Pages. |
+| `docs-site` | Tema do site de documentação: navegação, estilos, scripts e arquivos estáticos. As páginas saem do Markdown canônico via `scripts/site/`. |
 | `scripts` | Instalação, packaging, AppImage e geração de docs. |
 
 ## Documentação

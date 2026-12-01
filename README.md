@@ -17,7 +17,7 @@
 [![macOS: partial](https://img.shields.io/badge/macOS-partial-A0A0A0?logo=apple&logoColor=white)](#platform-support)
 [![Windows: partial](https://img.shields.io/badge/Windows-partial-0078D6?logo=windows11&logoColor=white)](#platform-support)
 
-[**Download**](https://github.com/bernardopg/ioruba/releases/latest) · [**Quick start**](QUICKSTART.md) · [**Build the controller**](docs/guides/hardware-setup.md) · [**Documentation**](docs/index.md) · [**Português**](docs/translations/pt-br/root/README.md)
+[**Download**](https://github.com/bernardopg/ioruba/releases/latest) · [**Quick start**](QUICKSTART.md) · [**Build the controller**](docs/guides/hardware-setup.md) · [**Documentation**](https://ioruba.bebitterbebetter.com.br) · [**Português**](docs/translations/pt-br/root/README.md)
 
 </div>
 
@@ -198,7 +198,7 @@ Use `npm run desktop:dev` for browser-only Vite UI work. Use `npm run desktop:wa
 | `npm run firmware:compile` | Compile the default Nano firmware. |
 | `npm run firmware:compile:matrix` | Compile all supported AVR targets. |
 | `npm run release:check` | Run the extended local release gate, including audit, firmware matrix, scripts, packaging, secret scans, and docs generation. |
-| `npm run docs:prepare-site` | Build the generated GitHub Pages source in `.site-src/`. |
+| `npm run docs:build` | Build the documentation site into `_site/` and fail on broken internal links (`npm run docs:serve` previews it on port 4000). |
 
 See [Testing](TESTING.md) for the complete CI and manual validation matrix.
 
@@ -226,9 +226,9 @@ Deleting `ioruba-state.json` resets the app to safe defaults. Back up the direct
 | `packages/shared` | Shared domain model, protocol, validation, presets, and runtime math. |
 | `firmware/arduino/ioruba-controller` | Parametric Arduino firmware and host-side parser tests. |
 | `docs` | Canonical guides, troubleshooting, roadmap, plans, and translations. |
-| `docs-site` | GitHub Pages layouts, navigation, and styles. Content is generated from canonical Markdown. |
+| `docs-site` | Documentation site theme: navigation, styles, scripts and static files. Pages are rendered from the canonical Markdown by `scripts/site/`. |
 | `scripts` | Installer, packaging, AppImage, and docs-generation tooling. |
-| `.github/workflows` | CI, security scanning, Pages, CodeQL, and release automation. |
+| `.github/workflows` | CI, security scanning, the docs site deploy, CodeQL, and release automation. |
 
 ## Documentation
 

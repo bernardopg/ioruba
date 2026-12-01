@@ -19,6 +19,7 @@ Este índice acompanha a documentação canônica em inglês. Os espelhos PT-BR 
 
 - [Contrato do backend de áudio](guides/audio-backend-contract.md) ([canônico](../../guides/audio-backend-contract.md))
 - [Guia de traduções](guides/translation-guide.md) ([canônico](../../guides/translation-guide.md))
+- [Marca](guides/brand.md) ([canônico](../../guides/brand.md))
 - [Contribuindo](root/CONTRIBUTING.md) ([canônico](../../../CONTRIBUTING.md))
 
 O guia operacional de distribuição ainda está disponível somente em inglês: [Release distribution](../../guides/release-distribution.md).

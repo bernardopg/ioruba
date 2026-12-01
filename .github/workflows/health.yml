@@ -42,7 +42,6 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
       DOCS_URL: ${{ vars.DOCS_SITE_URL || 'https://ioruba.bebitterbebetter.com.br' }}
-      PAGES_URL: https://bernardopg.github.io/ioruba/
       MIN_TLS_DAYS: "14"
     steps:
       - name: Checkout
@@ -93,10 +92,10 @@ jobs:
             esac
           done
 
-      - name: Documentation sites answer
+      - name: Documentation site answers
         run: |
           set -euo pipefail
-          for url in "$DOCS_URL/" "$PAGES_URL"; do
+          for url in "$DOCS_URL/" "$DOCS_URL/root/QUICKSTART.html" "$DOCS_URL/assets/brand/og-image.png"; do
             code=$(curl -s -o /dev/null --retry 3 --retry-all-errors -w '%{http_code}' "$url")
             echo "- $url: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
             test "$code" = 200 || { echo "::error::$url answered HTTP $code"; exit 1; }

@@ -39,7 +39,7 @@ npm run desktop:watch
 - firmware: `npm run firmware:test && npm run firmware:test:wide && npm run firmware:compile:matrix`;
 - scripts: `npm run lint:scripts && npm run test:installer`;
 - packaging/updater: `npm run test:packaging`;
-- docs: `npm run docs:prepare-site`;
+- docs: `npm run docs:test && npm run docs:build`;
 - release: `npm run release:check`.
 
 Veja o [Guia de testes](TESTING.md).
@@ -63,7 +63,7 @@ Ao mudar comportamento, comandos, paths, defaults ou suporte:
 1. atualize o documento canônico em inglês;
 2. atualize o espelho PT-BR quando existir;
 3. ajuste índices/navegação;
-4. rode `npm run docs:prepare-site`;
+4. rode `npm run docs:build` (falha em qualquer link interno quebrado) e confira com `npm run docs:serve`;
 5. valide exemplos contra firmware 0.6.1, 115200 baud e suporte atual.
 
 ## Pull request

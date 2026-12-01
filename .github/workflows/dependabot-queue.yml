@@ -124,7 +124,7 @@ jobs:
           # Starts CI, CodeQL, the secret scan and the docs site for the new main.
           main_checks() {
             local sha="$1" workflow
-            for workflow in ci.yml codeql.yml secrets.yml pages.yml; do
+            for workflow in ci.yml codeql.yml secrets.yml docs-site.yml; do
               if [ "$(gh run list --workflow "$workflow" --commit "$sha" --json databaseId --jq length)" = 0 ]; then
                 gh workflow run "$workflow" --ref "$BASE" && echo "Dispatched $workflow on $BASE ($sha)"
               fi

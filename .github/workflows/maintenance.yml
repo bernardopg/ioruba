@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
-          for workflow in ci.yml codeql.yml secrets.yml pages.yml; do
+          for workflow in ci.yml codeql.yml secrets.yml docs-site.yml; do
             runs=$(gh run list --workflow "$workflow" --commit "$sha" --json databaseId --jq length)
             if [ "$runs" = 0 ]; then
               gh workflow run "$workflow" --ref main

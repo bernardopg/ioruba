@@ -117,8 +117,8 @@ jobs:
       - name: Build desktop app
         run: npm run desktop:build
 
-      - name: Prepare docs site source
-        run: npm run docs:prepare-site
+      - name: Test and build the docs site
+        run: npm run docs:test && npm run docs:build
 
   tauri-shell:
     name: Tauri Shell Build (Linux)
@@ -462,7 +462,7 @@ jobs:
         run: |
           test -f .github/workflows/ci.yml
           test -f .github/workflows/release.yml
-          test -f .github/workflows/pages.yml
+          test -f .github/workflows/docs-site.yml
           test -f .github/workflows/dependabot-queue.yml
           test -f .github/workflows/auto-release.yml
           test -f .github/workflows/maintenance.yml
@@ -473,8 +473,9 @@ jobs:
           test -f CONTRIBUTING.md
           test -f docs/guides/profile-examples.md
           test -f docs/debug/support.md
-          test -f docs-site/_config.yml
-          test -f scripts/build-pages.mjs
+          test -f docs-site/navigation.json
+          test -f scripts/site/build.mjs
+          test ! -f .github/workflows/pages.yml
           test ! -d legacy
           test ! -d docs/migration
           test ! -f .github/workflows/release-please.yml

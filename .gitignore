@@ -80,7 +80,6 @@ tmp/
 /tmp/
 temp/
 .site-dist/
-.site-src/
 release-dist/
 __pycache__/
 .pytest_cache/
