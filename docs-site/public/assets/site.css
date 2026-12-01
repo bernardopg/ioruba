@@ -530,6 +530,9 @@ kbd {
   color: var(--text);
 }
 .prose blockquote > :last-child { margin-bottom: 0; }
+.prose .alert-title { margin: 0 0 6px; color: var(--signal-text); font: 500 0.72rem/1.4 var(--font-mono); letter-spacing: 0.14em; text-transform: uppercase; }
+.prose .alert-warning, .prose .alert-caution { border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.prose :is(.alert-warning, .alert-caution) .alert-title { color: var(--accent-text); }
 .prose :not(pre) > code {
   padding: 0.12em 0.4em;
   border: 1px solid var(--line);

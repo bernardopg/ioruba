@@ -20,7 +20,7 @@ Windows PowerShell:
 irm https://raw.githubusercontent.com/bernardopg/ioruba/main/scripts/install.ps1 | iex
 ```
 
-The installers choose the matching OS/architecture asset and require an exact match in `SHA256SUMS.txt`; they refuse an unverified installation. Package-manager and manual options are in the [README installation section](README.md#install).
+The installers choose the matching OS/architecture asset and require an exact match in `SHA256SUMS.txt`; they refuse an unverified installation. Package-manager and manual options are in the [README installation section](README.md#2-install-the-app).
 
 ### Build from source
 

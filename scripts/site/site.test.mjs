@@ -40,6 +40,13 @@ test("code blocks are highlighted at build time and tables are wrapped", () => {
   assert.match(html, /<div class="table-wrap"><table>/);
 });
 
+test("GitHub alerts render as titled callouts", () => {
+  const { html } = renderMarkdown("> [!NOTE]\n> Bundles carry no platform signature.\n");
+  assert.match(html, /<blockquote class="alert alert-note">/);
+  assert.match(html, /<p class="alert-title">Note<\/p>/);
+  assert.doesNotMatch(html, /\[!NOTE\]/);
+});
+
 test("rel builds page-relative URLs", () => {
   assert.equal(rel("index.html", "root/README.html"), "root/README.html");
   assert.equal(rel("root/README.html", "guides/brand.html#mark"), "../guides/brand.html#mark");
