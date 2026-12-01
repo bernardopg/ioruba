@@ -2,7 +2,7 @@
 
 Ioruba is a tactile desktop audio controller built from microcontroller hardware, a cross-platform Tauri app, shared TypeScript domain logic, and native Rust audio backends.
 
-Choose a path below. The Markdown in this repository is the canonical documentation; `npm run docs:prepare-site` generates the GitHub Pages source from it.
+Choose a path below. The Markdown in this repository is the canonical documentation; `npm run docs:build` renders it as the site at <https://ioruba.bebitterbebetter.com.br>.
 
 ## Start here
 
@@ -23,6 +23,7 @@ Choose a path below. The Markdown in this repository is the canonical documentat
 - [Release distribution](guides/release-distribution.md) — release artifacts, signed updater, package managers, macOS signing, and AUR details
 - [Repository automation](guides/automation.md) — Dependabot queue, release train, notifications, branch cleanup, health check and the Hostinger docs deploy
 - [Translation guide](guides/translation-guide.md) — PT-BR source strings, English/Spanish maps, and validation
+- [Brand](guides/brand.md) — mark, colours, typography, imagery and how to regenerate the kit
 - [Contributing](../CONTRIBUTING.md) — repository conventions and pull-request checklist
 
 - [Release preparation, 2026-10-20](maintenance/release-preparation-2026-10-20.md) — validation evidence and Windows updater security backport

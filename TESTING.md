@@ -45,7 +45,7 @@ This adds:
 - shell script lint;
 - installer and package-manifest tests;
 - Gitleaks and TruffleHog scans;
-- GitHub Pages source generation.
+- Docs site generator tests, build and internal link check.
 
 Required tools for the extended gate include `cargo-audit`, `arduino-cli`, `shellcheck`, `gitleaks`, and `trufflehog`.
 
@@ -68,7 +68,7 @@ Required tools for the extended gate include `cargo-audit`, `arduino-cli`, `shel
 | Firmware parser (8 knobs, 12-bit) | `npm run firmware:test:wide` |
 | Installer fixtures | `npm run test:installer` |
 | Packaging/updater manifests | `npm run test:packaging` |
-| Docs site source | `npm run docs:prepare-site` |
+| Docs site (generator tests, build, link check) | `npm run docs:test && npm run docs:build` |
 
 Run one Vitest file:
 

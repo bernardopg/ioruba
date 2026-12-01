@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 
 import {
   Activity,
-  AudioLines,
   Braces,
   Cog,
   Cpu,
@@ -19,6 +18,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { BrandMark } from "@/components/shell/brand-mark";
 import { Button } from "@/components/ui/button";
 import { ProfileWorkbench } from "@/components/config/profile-workbench";
 import {
@@ -357,7 +357,7 @@ export default function App() {
       <div className="app-workspace">
         <aside className="sidebar-shell">
           <div className="sidebar-panel">
-            <div className="brand-lockup"><AudioLines aria-hidden="true" /><span>Ioruba<small>{lt("Controle de áudio")}</small></span></div>
+            <div className="brand-lockup"><BrandMark /><span>Ioruba<small>{lt("Controle de áudio")}</small></span></div>
 
             <div className="sidebar-health">
               <ConnectionHealthIndicator

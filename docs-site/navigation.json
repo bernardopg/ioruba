@@ -1,0 +1,81 @@
+{
+  "en": [
+    {
+      "section": "Start here",
+      "items": [
+        { "title": "Documentation home", "url": "index.html" },
+        { "title": "Project overview", "url": "root/README.html" },
+        { "title": "Quick start", "url": "root/QUICKSTART.html" },
+        { "title": "Hardware setup", "url": "guides/hardware-setup.html" },
+        { "title": "Arduino Nano setup", "url": "root/NANO_SETUP.html" }
+      ]
+    },
+    {
+      "section": "Configure and diagnose",
+      "items": [
+        { "title": "Profile examples", "url": "guides/profile-examples.html" },
+        { "title": "Support playbook", "url": "debug/support.html" },
+        { "title": "Testing", "url": "root/TESTING.html" }
+      ]
+    },
+    {
+      "section": "Architecture",
+      "items": [
+        { "title": "Audio backend contract", "url": "guides/audio-backend-contract.html" },
+        { "title": "Release distribution", "url": "guides/release-distribution.html" },
+        { "title": "Repository automation", "url": "guides/automation.html" },
+        { "title": "Translation guide", "url": "guides/translation-guide.html" }
+      ]
+    },
+    {
+      "section": "Project",
+      "items": [
+        { "title": "Contributing", "url": "root/CONTRIBUTING.html" },
+        { "title": "Changelog", "url": "root/CHANGELOG.html" },
+        { "title": "Product roadmap", "url": "roadmap.html" },
+        { "title": "Executable backlog", "url": "root/TODO.html" },
+        { "title": "Brand", "url": "guides/brand.html" },
+        { "title": "Funding", "url": "root/FUNDING.html" }
+      ]
+    }
+  ],
+  "pt-BR": [
+    {
+      "section": "Comece aqui",
+      "items": [
+        { "title": "Início da documentação", "url": "translations/pt-br/README.html" },
+        { "title": "Visão geral do projeto", "url": "translations/pt-br/root/README.html" },
+        { "title": "Início rápido", "url": "translations/pt-br/root/QUICKSTART.html" },
+        { "title": "Setup de hardware", "url": "translations/pt-br/guides/hardware-setup.html" },
+        { "title": "Setup do Arduino Nano", "url": "translations/pt-br/root/NANO_SETUP.html" }
+      ]
+    },
+    {
+      "section": "Configurar e diagnosticar",
+      "items": [
+        { "title": "Exemplos de perfil", "url": "translations/pt-br/guides/profile-examples.html" },
+        { "title": "Playbook de suporte", "url": "translations/pt-br/debug/support.html" },
+        { "title": "Testes", "url": "translations/pt-br/root/TESTING.html" }
+      ]
+    },
+    {
+      "section": "Arquitetura",
+      "items": [
+        { "title": "Contrato do backend de áudio", "url": "translations/pt-br/guides/audio-backend-contract.html" },
+        { "title": "Automação do repositório", "url": "translations/pt-br/guides/automation.html" },
+        { "title": "Guia de traduções", "url": "translations/pt-br/guides/translation-guide.html" }
+      ]
+    },
+    {
+      "section": "Projeto",
+      "items": [
+        { "title": "Contribuição", "url": "translations/pt-br/root/CONTRIBUTING.html" },
+        { "title": "Changelog", "url": "translations/pt-br/root/CHANGELOG.html" },
+        { "title": "Roadmap de produto", "url": "roadmap.html" },
+        { "title": "Backlog executável", "url": "root/TODO.html" },
+        { "title": "Marca", "url": "translations/pt-br/guides/brand.html" },
+        { "title": "Financiamento", "url": "translations/pt-br/root/FUNDING.html" }
+      ]
+    }
+  ]
+}

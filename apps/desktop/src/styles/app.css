@@ -1048,9 +1048,10 @@ body {
 }
 
 .brand-lockup > svg {
-  width: 1.8rem;
-  height: 1.8rem;
-  color: var(--accent-copper-strong);
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  color: var(--color-ink);
 }
 
 .brand-lockup > span {

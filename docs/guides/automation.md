@@ -119,18 +119,20 @@ what can go.
 
 ## Documentation site
 
-`pages.yml` builds the site once per target and publishes it to:
+`docs-site.yml` renders the site with `scripts/site/build.mjs` (the build
+fails on any broken internal link) and publishes it to **Hostinger**,
+`https://ioruba.bebitterbebetter.com.br`. The subdomain's document root is
+`public_html/ioruba` inside the BeBitter site, whose deploy excludes that
+directory (`scripts/deploy.ts` in BeBitter). The deploy checks the path
+against the subdomain pattern and the `.ioruba-docs-root` marker, takes a
+backup to `~/backups/ioruba-docs` (5 kept), syncs with
+`rsync --delete --delay-updates`, smoke-tests the live site (the new
+`revision.txt`, pages, assets, search index, 404, HTTPS redirect) and
+restores the backup when the smoke test fails.
 
-- **Hostinger**, `https://ioruba.bebitterbebetter.com.br` (canonical). The
-  subdomain's document root is `public_html/ioruba` inside the BeBitter site,
-  whose deploy excludes that directory (`scripts/deploy.ts` in BeBitter).
-  The deploy checks the path against the subdomain pattern and the
-  `.ioruba-docs-root` marker, takes a backup to `~/backups/ioruba-docs`
-  (5 kept), syncs with `rsync --delete --delay-updates`, smoke-tests the live
-  site (the new `revision.txt`, pages, assets, 404, HTTPS redirect) and
-  restores the backup when the smoke test fails.
-- **GitHub Pages**, `https://bernardopg.github.io/ioruba/`, so old links keep
-  working.
+GitHub Pages is no longer deployed. `https://bernardopg.github.io/ioruba/`
+serves a one-off redirect stub that sends every old path to the same path on
+the new domain.
 
 The `hostinger-docs` environment holds the SSH key (`HOSTINGER_SSH_KEY`, a key
 used only by this deploy), the pinned host key (`HOSTINGER_KNOWN_HOSTS`) and
