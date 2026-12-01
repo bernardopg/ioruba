@@ -11,11 +11,15 @@ e este projeto segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.11.0](https://github.com/bernardopg/ioruba/compare/v1.10.6...v1.11.0) (2026-12-01)
+
 ### Alterado
 
 - Nova identidade do Ioruba: um símbolo de knob (escala de 270°, arco de nível teal, tampa de cobre) substitui o ícone de três anéis no app, na bandeja, nos instaladores e no cabeçalho do app desktop. Logos, cores, tipografia e o kit de imagens estão no [guia de marca](../guides/brand.md) e são regenerados por `npm run brand:generate`.
 - O site de documentação em <https://ioruba.bebitterbebetter.com.br> foi refeito: renderizador próprio (sem Jekyll) com busca, temas claro e escuro, sumário por página, código destacado com botão de copiar, fontes servidas pelo próprio site, imagens Open Graph e sitemap. O build falha em qualquer link interno quebrado.
 - O GitHub Pages não recebe mais deploy: o `docs-site.yml` publica só na Hostinger, e os endereços antigos `bernardopg.github.io/ioruba` redirecionam para a mesma página no domínio novo.
+- Atualizados pacotes npm: `lucide-react` de 1.77.0 para 1.79.0, `tauri-plugin-serialplugin-api` de 4.2.2 para 4.2.6.
+- Atualizadas GitHub Actions: `github/codeql-action/init` de 4.39.3 para 4.39.5, `github/codeql-action/analyze` de 4.39.3 para 4.39.5, `trufflesecurity/trufflehog` de 3.100.0 para 3.100.1.
 
 ## [1.10.6](https://github.com/bernardopg/ioruba/compare/v1.10.5...v1.10.6) (2026-12-01)
 
