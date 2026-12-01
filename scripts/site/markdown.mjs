@@ -131,6 +131,22 @@ export function renderMarkdown(source) {
 
   const marked = new Marked({ gfm: true });
   marked.use({
+    // GitHub alerts: "> [!NOTE]" and friends become titled callouts.
+    walkTokens(token) {
+      if (token.type !== "blockquote") return;
+      const first = token.tokens?.[0];
+      const match = first?.type === "paragraph" && /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*\n?/.exec(first.raw);
+      if (!match) return;
+      token.alert = match[1].toLowerCase();
+      const text = first.tokens?.[0];
+      if (text?.type === "text") {
+        text.text = text.text.replace(/^\[!\w+\][ \t]*\n?/, "");
+        text.raw = text.raw.replace(/^\[!\w+\][ \t]*\n?/, "");
+        if (text.tokens) text.tokens = text.tokens.filter((t, i) => !(i === 0 && /^\[!\w+\]\s*$/.test(t.raw)));
+      }
+    },
+  });
+  marked.use({
     renderer: {
       heading({ tokens, depth }) {
         const html = this.parser.parseInline(tokens);
@@ -159,6 +175,12 @@ export function renderMarkdown(source) {
           )
           .join("\n");
         return `<div class="table-wrap"><table><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>\n`;
+      },
+      blockquote(token) {
+        const body = this.parser.parse(token.tokens);
+        if (!token.alert) return `<blockquote>\n${body}</blockquote>\n`;
+        const label = token.alert.charAt(0).toUpperCase() + token.alert.slice(1);
+        return `<blockquote class="alert alert-${token.alert}">\n<p class="alert-title">${label}</p>\n${body}</blockquote>\n`;
       },
       paragraph({ tokens }) {
         const html = this.parser.parseInline(tokens);
