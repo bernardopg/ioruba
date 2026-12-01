@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.10.6](https://github.com/bernardopg/ioruba/compare/v1.10.5...v1.10.6) (2026-12-01)
+
 ### Changed
 
 - Dependency updates now merge and release by themselves. Dependabot groups each ecosystem's minor and patch updates into one weekly pull request; a queue merges them one at a time after the full CI passes on a commit up to date with `main`, and a release train publishes the patch release once the queue is empty. Major updates wait for the owner. Failures notify the owner on GitHub. See [Repository automation](docs/guides/automation.md).
 - CI builds the release-profile Linux desktop binary (`tauri build --no-bundle`) on every pull request, and a single `CI Result` check summarizes every CI job.
 - The documentation site is also published at <https://ioruba.bebitterbebetter.com.br>, with a backup and automatic rollback on each deploy.
 - A weekly health check runs the full CI on `main` and verifies the latest release assets, the updater feed, the AUR packages and the documentation sites.
+- Updated Rust crates: `tauri-plugin-serialplugin` from 4.2.2 to 4.2.6.
 
 ## [1.10.5](https://github.com/bernardopg/ioruba/compare/v1.10.4...v1.10.5) (2026-11-25)
 
@@ -914,7 +917,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial tagged baseline before the current Haskell-first productization pass
 
-[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.10.5...HEAD
+[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.10.6...HEAD
 [1.2.3]: https://github.com/bernardopg/ioruba/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/bernardopg/ioruba/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bernardopg/ioruba/compare/v1.2.0...v1.2.1

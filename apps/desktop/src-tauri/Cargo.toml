@@ -1,6 +1,6 @@
 [package]
 name = "ioruba-desktop"
-version = "1.10.5"
+version = "1.10.6"
 description = "Ioruba desktop control deck"
 authors = ["Bernardo Gomes"]
 license = "MIT"
