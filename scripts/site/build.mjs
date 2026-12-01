@@ -68,7 +68,7 @@ export async function collectSources(root = ROOT) {
   const assets = new Map();
   for (const file of await walk(docsDir)) {
     const outRel = toPosix(path.relative(docsDir, file));
-    if (file.endsWith(".md")) markdown.set(file, outRel.replace(/\.md$/i, ".html").replace(/^index\.html$/, "index.html"));
+    if (file.endsWith(".md")) markdown.set(file, outRel.replace(/\.md$/i, ".html"));
     else assets.set(file, outRel);
   }
   for (const file of ROOT_DOCS) markdown.set(path.join(root, file), `root/${file.replace(/\.md$/i, ".html")}`);

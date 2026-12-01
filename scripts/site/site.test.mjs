@@ -5,13 +5,21 @@ import path from "node:path";
 import test from "node:test";
 import { build, checkLinks, collectSources, ROOT, rewriteUrl } from "./build.mjs";
 import { rel } from "./layout.mjs";
-import { renderMarkdown, slugify } from "./markdown.mjs";
+import { plainText, renderMarkdown, slugify } from "./markdown.mjs";
 
 test("slugify matches GitHub heading anchors", () => {
   assert.equal(slugify("Install"), "install");
   assert.equal(slugify("1. Choose installation or development"), "1-choose-installation-or-development");
   assert.equal(slugify("Setup do Nano (115200 baud)"), "setup-do-nano-115200-baud");
   assert.equal(slugify("Áudio & `pactl`"), "áudio--pactl");
+});
+
+test("plainText never returns markup and decodes entities once", () => {
+  assert.equal(plainText("Install <code>pactl</code> &amp; more"), "Install pactl & more");
+  assert.equal(plainText("&lt;script&gt;alert(1)&lt;/script&gt;"), "scriptalert(1)/script");
+  assert.equal(plainText("<scr<script>ipt>x"), "iptx");
+  assert.equal(plainText("a &amp;lt; b"), "a &lt; b");
+  assert.doesNotMatch(plainText("<img src=x onerror=alert(1)//"), /[<>]/);
 });
 
 test("renderMarkdown collects title, section headings and a description", () => {

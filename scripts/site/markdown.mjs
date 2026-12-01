@@ -66,24 +66,32 @@ export function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-/** GitHub-compatible heading slug, so links such as `README.md#install` keep working. */
+/**
+ * GitHub-compatible heading slug, so links such as `README.md#install` keep
+ * working. Takes plain text (see plainText); only letters, marks, digits,
+ * connector punctuation, hyphens and spaces survive.
+ */
 export function slugify(text) {
   return String(text)
     .trim()
     .toLowerCase()
-    .replace(/<[^>]*>/g, "")
     .replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "")
     .replace(/ /g, "-");
 }
 
+const ENTITIES = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "", "&gt;": "" };
+
+/**
+ * Plain text of rendered inline HTML, for titles, descriptions, slugs and the
+ * search index. Every caller escapes the result again before writing HTML.
+ * Angle brackets are dropped instead of decoded, so the text can never carry
+ * markup, and entities are decoded in a single pass (no double decoding).
+ */
 export function plainText(html) {
   return String(html)
     .replace(/<[^>]*>/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
-    .replace(/&amp;/g, "&")
+    .replace(/[<>]/g, "")
+    .replace(/&(?:amp|quot|#39|lt|gt);/g, (entity) => ENTITIES[entity])
     .replace(/\s+/g, " ")
     .trim();
 }
