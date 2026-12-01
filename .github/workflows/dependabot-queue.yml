@@ -217,6 +217,16 @@ jobs:
                 summary "- #$number: rebaseado na \`$BASE\` ($behind commit(s) atrás); CI iniciado — **em andamento**"
                 break
               fi
+              # Dependabot did not rebase within 6 hours of the first request:
+              # stop waiting silently and hand it to the owner.
+              asked=$(gh api "repos/$GH_REPO/issues/$number/comments" --paginate \
+                --jq '.[] | select(.body | contains("<!-- dependabot-queue:rebase:")) | .created_at' | sort | head -n 1)
+              head_date=$(gh api "repos/$GH_REPO/commits/$sha" --jq .commit.committer.date)
+              if [ -n "$asked" ] && [[ "$head_date" < "$asked" ]] \
+                && [ $(( $(date +%s) - $(date -d "$asked" +%s) )) -gt 21600 ]; then
+                block "$number" "$sha" "conflito com a \`$BASE\` e o Dependabot não rebaseou em 6 h. Comente \`@dependabot recreate\` ou resolva à mão."
+                continue
+              fi
               marker="<!-- dependabot-queue:rebase:$base_sha -->"
               if ! has_comment "$number" "$marker"; then
                 gh pr comment "$number" --body "@dependabot rebase
