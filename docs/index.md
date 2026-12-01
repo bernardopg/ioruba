@@ -21,6 +21,7 @@ Choose a path below. The Markdown in this repository is the canonical documentat
 
 - [Audio backend contract](guides/audio-backend-contract.md) — typed Rust ↔ TypeScript commands and platform dispatch
 - [Release distribution](guides/release-distribution.md) — release artifacts, signed updater, package managers, macOS signing, and AUR details
+- [Repository automation](guides/automation.md) — Dependabot queue, release train, notifications, branch cleanup, health check and the Hostinger docs deploy
 - [Translation guide](guides/translation-guide.md) — PT-BR source strings, English/Spanish maps, and validation
 - [Contributing](../CONTRIBUTING.md) — repository conventions and pull-request checklist
 

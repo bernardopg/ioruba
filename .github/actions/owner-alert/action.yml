@@ -1,0 +1,88 @@
+name: Owner alert
+description: >-
+  Keeps one GitHub issue per automation problem, labeled `automation-alert`
+  and assigned to the repository owner. `state: open` creates the issue or
+  comments on the open one; `state: resolved` closes it with a comment.
+  Repeated failures never open duplicate issues.
+
+inputs:
+  key:
+    description: Stable identifier of the problem (for example `release-train`).
+    required: true
+  state:
+    description: "`open` or `resolved`."
+    required: true
+  title:
+    description: Issue title, used only when a new issue is opened.
+    required: false
+    default: ""
+  body:
+    description: Markdown for the new issue or for the comment.
+    required: false
+    default: ""
+  token:
+    description: "Token with `issues: write`."
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Open, update or close the alert issue
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        GH_REPO: ${{ github.repository }}
+        OWNER: ${{ github.repository_owner }}
+        KEY: ${{ inputs.key }}
+        STATE: ${{ inputs.state }}
+        TITLE: ${{ inputs.title }}
+        BODY: ${{ inputs.body }}
+        RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      run: |
+        set -euo pipefail
+        marker="<!-- ioruba-alert:${KEY} -->"
+        gh label create automation-alert --color B60205 \
+          --description "Automation stopped and needs the owner" >/dev/null 2>&1 || true
+        number=$(gh issue list --label automation-alert --state open --limit 100 --json number,body \
+          | jq -r --arg m "$marker" 'map(select(.body | contains($m))) | .[0].number // empty')
+
+        case "$STATE" in
+          open)
+            # The same message is never posted twice: hourly checks of a red
+            # main comment once per commit, not once per hour.
+            fingerprint="<!-- ioruba-alert-fp:$(printf '%s' "$BODY" | sha256sum | cut -c1-16) -->"
+            text="${BODY}
+
+        Execução: ${RUN_URL}
+
+        ${fingerprint}"
+            if [ -n "$number" ]; then
+              if gh api "repos/$GH_REPO/issues/$number/comments" --paginate --jq '.[].body' \
+                  | cat - <(gh issue view "$number" --json body --jq .body) | grep -qF -- "$fingerprint"; then
+                echo "Alerta #$number já registra esta mensagem"
+              else
+                gh issue comment "$number" --body "$text"
+                echo "::notice::Alerta #$number atualizado"
+              fi
+            else
+              url=$(gh issue create --label automation-alert --assignee "$OWNER" \
+                --title "${TITLE:-Automação: intervenção necessária (${KEY})}" \
+                --body "@${OWNER} ${text}
+
+        Esta issue fecha sozinha quando a automação voltar a passar.
+
+        ${marker}")
+              echo "::notice::Alerta aberto: $url"
+            fi
+            ;;
+          resolved)
+            if [ -n "$number" ]; then
+              gh issue close "$number" --comment "Resolvido automaticamente: ${RUN_URL}"
+              echo "::notice::Alerta #$number fechado"
+            fi
+            ;;
+          *)
+            echo "::error::state inválido: $STATE"
+            exit 1
+            ;;
+        esac

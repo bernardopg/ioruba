@@ -123,7 +123,12 @@ jobs:
     # build de plataforma quebrado — a causa do hotfix v1.2.2 -> v1.2.3, onde o
     # erro de compilação Windows só foi detectado pelo CI depois da tag.
     uses: ./.github/workflows/ci.yml
+    # actions: write só existe porque o ci.yml declara o job "Automation"
+    # (dispara a fila do Dependabot / o release train). Aqui github.workflow é
+    # "Release", então esse job é sempre pulado; o GitHub exige apenas que o
+    # chamador permita o escopo que o workflow chamado declara.
     permissions:
+      actions: write
       contents: read
 
   desktop-bundles:
@@ -1132,3 +1137,65 @@ jobs:
             git commit -m "chore: update to v${VERSION}"
             aur_retry git push origin master
           fi
+
+  # Resultado da release para o dono: qualquer job com falha abre (ou comenta)
+  # a issue "automation-alert" da chave release; uma release completa fecha a
+  # issue aberta por uma tentativa anterior. Vale para releases do release
+  # train (auto-release.yml) e para tags criadas à mão.
+  report:
+    name: Report Release Result
+    if: always()
+    needs:
+      - validate-tag
+      - ci-gate
+      - desktop-bundles
+      - updater-json
+      - release-notes
+      - arch-pkgbuild
+      - firmware
+      - attest-and-checksum
+      - package-manifests
+      - aur-publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Decide
+        id: decide
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          failed=$(jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")' <<<"$NEEDS")
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+          echo "Jobs com falha: ${failed:-nenhum}"
+
+      - name: Alert the owner
+        if: steps.decide.outputs.failed != ''
+        uses: ./.github/actions/owner-alert
+        with:
+          key: release
+          state: open
+          title: "Release ${{ env.RELEASE_TAG }} falhou"
+          body: >-
+            A release ${{ env.RELEASE_TAG }} falhou nos jobs: ${{ steps.decide.outputs.failed }}.
+            Nada é publicado antes do CI Gate; se a falha veio depois dele, confira
+            a release no GitHub e o AUR. Para repetir:
+            `gh workflow run release.yml -f release_tag=${{ env.RELEASE_TAG }}`.
+          token: ${{ github.token }}
+
+      - name: Close a previous alert
+        if: steps.decide.outputs.failed == ''
+        uses: ./.github/actions/owner-alert
+        with:
+          key: release
+          state: resolved
+          token: ${{ github.token }}
