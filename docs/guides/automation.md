@@ -57,10 +57,14 @@ hand. It releases only when all of these hold:
 - `main` has commits since the last tag, at least one from Dependabot (a manual
   run with `force` skips this);
 - no Dependabot pull request is still queued (`automerge` without
-  `needs-attention`); majors waiting for review and blocked pull requests do
-  not hold the release back;
+  `needs-attention`); majors waiting for review do not hold the release back;
+- no Dependabot pull request was blocked (`needs-attention`) in the last
+  24 hours, so a transient failure that the owner reruns does not split the
+  week's release; after 24 hours the rest ships without it;
 - the newest Dependabot pull request was opened at least 2 hours ago, so the
-  Monday batch is complete (skipped on manual runs);
+  Monday batch is complete.
+
+A person's manual dispatch skips the last two rules.
 - *CI Result* is green on the `main` commit.
 
 `scripts/release/prepare-release.mjs` then bumps every version source
