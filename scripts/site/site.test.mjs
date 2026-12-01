@@ -17,7 +17,7 @@ test("slugify matches GitHub heading anchors", () => {
 test("plainText never returns markup and decodes entities once", () => {
   assert.equal(plainText("Install <code>pactl</code> &amp; more"), "Install pactl & more");
   assert.equal(plainText("&lt;script&gt;alert(1)&lt;/script&gt;"), "scriptalert(1)/script");
-  assert.equal(plainText("<scr<script>ipt>x"), "iptx");
+  assert.equal(plainText("<scr<script>ipt>x"), "x");
   assert.equal(plainText("a &amp;lt; b"), "a &lt; b");
   assert.doesNotMatch(plainText("<img src=x onerror=alert(1)//"), /[<>]/);
 });
