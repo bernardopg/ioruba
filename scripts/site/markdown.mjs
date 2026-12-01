@@ -88,8 +88,15 @@ const ENTITIES = { "&amp;": "&", "&quot;": '"', "&#39;": "'", "&lt;": "", "&gt;"
  * markup, and entities are decoded in a single pass (no double decoding).
  */
 export function plainText(html) {
-  return String(html)
-    .replace(/<[^>]*>/g, "")
+  // Strip tags until nothing changes, so nested input such as
+  // "<scr<script>ipt>" cannot reassemble a tag.
+  let text = String(html);
+  let previous;
+  do {
+    previous = text;
+    text = text.replace(/<[^<>]*>/g, "");
+  } while (text !== previous);
+  return text
     .replace(/[<>]/g, "")
     .replace(/&(?:amp|quot|#39|lt|gt);/g, (entity) => ENTITIES[entity])
     .replace(/\s+/g, " ")
