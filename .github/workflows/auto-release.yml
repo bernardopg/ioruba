@@ -9,10 +9,13 @@ name: Release train
 #   - main has commits since the last tag, and at least one is a Dependabot
 #     update (or `force` is set on a manual run);
 #   - no Dependabot pull request is still in the queue (labeled `automerge`
-#     and not `needs-attention`): majors waiting for review and blocked pull
-#     requests do not hold the release back;
+#     and not `needs-attention`): majors waiting for review do not hold the
+#     release back;
+#   - no Dependabot pull request was blocked (`needs-attention`) in the last
+#     24 hours, so a transient failure does not split the week's release;
 #   - the newest Dependabot pull request was opened at least 2 hours ago, so
-#     Monday's batch (06:00-06:10 BRT) is complete;
+#     Monday's batch (06:00 BRT) is complete;
+#   (the last two are skipped when a person dispatches the workflow)
 #   - the "CI Result" check is green on the main commit being released.
 #
 # Then it writes the release commit with scripts/release/prepare-release.mjs
@@ -35,6 +38,11 @@ on:
         description: Release even without a Dependabot update since the last tag
         type: boolean
         default: false
+      trigger:
+        description: "`ci` when dispatched by the CI Automation job (keeps the waiting rules); `manual` skips them"
+        type: choice
+        options: [manual, ci]
+        default: manual
 
 permissions: {}
 
@@ -59,7 +67,9 @@ jobs:
       AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
       BUMP: ${{ inputs.bump || 'auto' }}
       FORCE: ${{ inputs.force || false }}
-      EVENT: ${{ github.event_name }}
+      # Only a person's dispatch skips the waiting rules; the CI Automation
+      # job dispatches with trigger=ci and the schedule has no inputs.
+      MANUAL: ${{ github.event_name == 'workflow_dispatch' && inputs.trigger != 'ci' }}
       SETTLE_HOURS: "2"
     steps:
       - name: Checkout main
@@ -92,7 +102,13 @@ jobs:
             --jq '[.[] | select(any(.labels[]; .name == "automerge") and (any(.labels[]; .name == "needs-attention") | not)) | .number] | join(", ")')
           [ -z "$queued" ] || skip "fila do Dependabot ainda tem PR(s): $queued"
 
-          if [ "$EVENT" != workflow_dispatch ]; then
+          if [ "$MANUAL" != true ]; then
+            # A pull request blocked in the last 24 h (often a transient CI
+            # failure the owner reruns) holds the release, so the week's
+            # updates ship together; after 24 h the rest ships without it.
+            blocked=$(gh pr list --author app/dependabot --base main --state open --limit 100 --json number,labels,updatedAt \
+              --jq "[.[] | select(any(.labels[]; .name == \"needs-attention\")) | select(.updatedAt > \"$(date -u -d '24 hours ago' +%FT%TZ)\") | .number] | join(\", \")")
+            [ -z "$blocked" ] || skip "PR(s) do Dependabot bloqueado(s) há menos de 24 h: $blocked"
             newest=$(gh pr list --author app/dependabot --base main --state all --limit 30 --json createdAt \
               --jq 'map(.createdAt) | max // empty')
             if [ -n "$newest" ] && [ $(( $(date +%s) - $(date -d "$newest" +%s) )) -lt $(( SETTLE_HOURS * 3600 )) ]; then

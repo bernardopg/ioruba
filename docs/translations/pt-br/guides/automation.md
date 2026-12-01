@@ -57,10 +57,14 @@ manualmente. Só lança quando tudo isto vale:
 - a `main` tem commits desde a última tag, pelo menos um do Dependabot (uma
   execução manual com `force` dispensa isso);
 - nenhum PR do Dependabot continua na fila (`automerge` sem
-  `needs-attention`); majors aguardando revisão e PRs bloqueados não seguram a
-  release;
+  `needs-attention`); majors aguardando revisão não seguram a release;
+- nenhum PR do Dependabot foi bloqueado (`needs-attention`) nas últimas
+  24 horas, para que uma falha passageira que o dono reexecuta não divida a
+  release da semana; depois de 24 horas o resto sai sem ele;
 - o PR mais recente do Dependabot foi aberto há pelo menos 2 horas, então a
-  rodada de segunda está completa (ignorado em execuções manuais);
+  rodada de segunda está completa.
+
+Um disparo manual feito por uma pessoa ignora as duas últimas regras.
 - *CI Result* está verde no commit da `main`.
 
 `scripts/release/prepare-release.mjs` então atualiza todas as fontes de versão

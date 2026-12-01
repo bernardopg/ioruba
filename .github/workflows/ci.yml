@@ -247,8 +247,14 @@ jobs:
       - name: Install Arduino AVR core
         run: |
           arduino-cli config init --overwrite
-          arduino-cli core update-index
-          arduino-cli core install arduino:avr
+          # Toolchain downloads come from third-party servers that fail now and
+          # then; retry so a transient error never blocks a merge.
+          for attempt in 1 2 3 4; do
+            if arduino-cli core update-index && arduino-cli core install arduino:avr; then exit 0; fi
+            echo "::warning::Arduino AVR core install failed (attempt $attempt/4); retrying in $((attempt * 30))s"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Compile firmware (${{ matrix.fqbn }})
         run: arduino-cli compile --fqbn ${{ matrix.fqbn }} firmware/arduino/ioruba-controller
@@ -309,10 +315,23 @@ jobs:
             arduino-${{ matrix.target.key }}-core-v1-
 
       - name: Install ${{ matrix.target.core }} core
+        env:
+          CORE: ${{ matrix.target.core }}
+          INDEX_URL: ${{ matrix.target.url }}
         run: |
           arduino-cli config init --overwrite
-          arduino-cli core update-index --additional-urls ${{ matrix.target.url }}
-          arduino-cli core install ${{ matrix.target.core }} --additional-urls ${{ matrix.target.url }}
+          # The ESP32, RP2040 and ESP8266 toolchains download from vendor
+          # servers that fail now and then (ESP32 openocd: "server returned
+          # 618" on 2026-12-01); retry so a transient error never blocks a merge.
+          for attempt in 1 2 3 4; do
+            if arduino-cli core update-index --additional-urls "$INDEX_URL" \
+                && arduino-cli core install "$CORE" --additional-urls "$INDEX_URL"; then
+              exit 0
+            fi
+            echo "::warning::$CORE core install failed (attempt $attempt/4); retrying in $((attempt * 30))s"
+            sleep $((attempt * 30))
+          done
+          exit 1
 
       - name: Apply upstream ESP8266 Python compatibility fix
         if: matrix.target.key == 'esp8266'
@@ -542,6 +561,6 @@ jobs:
             gh workflow run dependabot-queue.yml --ref main
             echo "::notice::Dependabot queue dispatched for $BRANCH"
           else
-            gh workflow run auto-release.yml --ref main
+            gh workflow run auto-release.yml --ref main -f trigger=ci
             echo "::notice::Release train dispatched for main"
           fi
