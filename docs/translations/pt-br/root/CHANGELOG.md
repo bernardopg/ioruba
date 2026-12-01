@@ -11,6 +11,13 @@ e este projeto segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Alterado
+
+- As atualizações de dependências agora são mescladas e lançadas sozinhas. O Dependabot agrupa as atualizações minor e patch de cada ecossistema num único PR semanal; uma fila as mescla uma por vez depois que o CI completo passa num commit atualizado com a `main`, e um release train publica a release patch quando a fila esvazia. Atualizações major esperam o dono. Falhas notificam o dono no GitHub. Veja [Automação do repositório](../guides/automation.md).
+- O CI gera o binário desktop Linux em perfil release (`tauri build --no-bundle`) em todo PR, e um único check `CI Result` resume todos os jobs do CI.
+- O site de documentação também é publicado em <https://ioruba.bebitterbebetter.com.br>, com backup e rollback automático a cada deploy.
+- Um health check semanal roda o CI completo na `main` e confere os assets da última release, o feed do updater, os pacotes do AUR e os sites de documentação.
+
 ## [1.10.5](https://github.com/bernardopg/ioruba/compare/v1.10.4...v1.10.5) (2026-11-25)
 
 ### Segurança

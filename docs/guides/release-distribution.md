@@ -8,6 +8,12 @@ installers fail closed when `SHA256SUMS.txt` or the exact asset entry is missing
 and manifests must quote the digest of the release asset rather than a digest
 copied or recomputed by hand.
 
+Releases normally start by themselves: after the weekly Dependabot updates are
+merged, the release train (`auto-release.yml`) prepares the release commit and
+tag and dispatches this workflow. See [Repository automation](automation.md).
+A manual release still works: bump the versions and the CHANGELOG, push the
+commit, then `git tag -a vX.Y.Z && git push origin vX.Y.Z`.
+
 Desktop bundles carry **no platform code signature** — see
 [Platform code signing](#platform-code-signing-not-used) below. That is a
 deliberate, permanent choice, and it is independent of the Tauri updater

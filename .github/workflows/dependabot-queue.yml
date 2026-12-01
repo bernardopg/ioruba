@@ -1,0 +1,278 @@
+name: Dependabot queue
+
+# Merges Dependabot pull requests by itself, one at a time, only after the full
+# CI passed on the exact commit that will land on `main`, already up to date
+# with `main`. Nothing here checks out or runs pull request code: it only reads
+# metadata and calls the GitHub API.
+#
+# Started by the "Automation" job of ci.yml when the CI of a Dependabot branch
+# finishes, every hour as a safety net, and by hand
+# (`gh workflow run dependabot-queue.yml`). Each run is idempotent: it looks at
+# the current state and does the next step, so a skipped or cancelled run is
+# harmless.
+#
+# Per pull request:
+#   1. Classifies it from the Dependabot commit metadata: patch/minor gets
+#      `automerge`; major (or unknown) gets `needs-review`, the owner is
+#      assigned and mentioned. Adding `automerge` by hand approves a major.
+#   2. Behind `main`: rebases it on `main` and starts the CI for the new commit.
+#      With a conflict, asks Dependabot to rebase it and moves on.
+#   3. CI green on the current head, nothing else failing: squash-merges it
+#      (with --match-head-commit), deletes the branch, starts the main checks.
+#   4. CI red: reruns the failed jobs once; red again, it labels the pull
+#      request `needs-attention`, assigns and mentions the owner, and skips it
+#      until a new commit arrives.
+# Only one pull request is "in flight" (rebased and waiting for CI) at a time,
+# so every merge was tested against the `main` it lands on.
+#
+# Merges and pushes made with GITHUB_TOKEN start no workflows, so this job
+# starts the CI itself with workflow_dispatch. The release train
+# (auto-release.yml) runs once the queue is empty and `main` is green.
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dependabot-queue
+  cancel-in-progress: false
+
+jobs:
+  queue:
+    name: Process Dependabot queue
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: write
+      statuses: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      OWNER: ${{ github.repository_owner }}
+      BASE: main
+      CI_CHECK: CI Result
+    steps:
+      - name: Process the queue
+        run: |
+          set -euo pipefail
+
+          summary() { echo "$*" >> "$GITHUB_STEP_SUMMARY"; echo "$*"; }
+          has_label() { jq -e --arg l "$2" 'any(.labels[]; .name == $l)' <<<"$1" >/dev/null; }
+          has_comment() { # <number> <marker>
+            gh api "repos/$GH_REPO/issues/$1/comments" --paginate --jq '.[].body' | grep -qF -- "$2"
+          }
+
+          for spec in "automerge|0E8A16|Dependabot: merged automatically after the full CI passes" \
+                      "needs-review|FBCA04|Dependabot: major update waiting for the owner" \
+                      "needs-attention|B60205|Automation stopped on this pull request: the owner must act"; do
+            IFS='|' read -r name color description <<<"$spec"
+            gh label create "$name" --color "$color" --description "$description" >/dev/null 2>&1 || true
+          done
+
+          # "<status> <conclusion> <run_id>" of the newest "CI Result" check run, or empty.
+          check_runs() { # <sha> -> JSON array of every check run on the commit
+            gh api "repos/$GH_REPO/commits/$1/check-runs?per_page=100" --paginate | jq -s '[.[].check_runs[]]'
+          }
+          ci_state() {
+            check_runs "$1" | jq -r --arg n "$CI_CHECK" \
+              'map(select(.name == $n)) | sort_by(.started_at) | last // empty
+               | "\(.status) \(.conclusion // "none") \(.details_url | capture("/runs/(?<id>[0-9]+)").id)"'
+          }
+
+          # Newest check run per name, other than "CI Result": "pending", "failure" or "ok".
+          other_checks() {
+            local runs statuses
+            runs=$(check_runs "$1" | jq --arg n "$CI_CHECK" \
+              'map(select(.name != $n)) | group_by(.name) | map(sort_by(.started_at) | last)')
+            statuses=$(gh api "repos/$GH_REPO/commits/$1/status" --jq '[.statuses[] | .state]')
+            if jq -e 'any(.[]; .conclusion == "failure" or .conclusion == "timed_out")' <<<"$runs" >/dev/null \
+              || jq -e 'any(.[]; . == "failure" or . == "error")' <<<"$statuses" >/dev/null; then
+              echo failure
+            elif jq -e 'any(.[]; .status != "completed")' <<<"$runs" >/dev/null; then
+              echo pending
+            else
+              echo ok
+            fi
+          }
+
+          # Starts the CI for <branch> at <sha>: approves runs GitHub holds for
+          # approval, or dispatches the workflow when none shows up.
+          ensure_ci() { # <branch> <sha>
+            local runs ids
+            for _ in $(seq 1 12); do
+              runs=$(gh api "repos/$GH_REPO/actions/runs?head_sha=$2&per_page=100" \
+                --jq '[.workflow_runs[] | select(.name == "CI")]')
+              ids=$(jq -r '.[] | select(.conclusion == "action_required") | .id' <<<"$runs")
+              for id in $ids; do
+                gh api -X POST "repos/$GH_REPO/actions/runs/$id/approve" >/dev/null && echo "Approved CI run $id"
+              done
+              if [ -n "$ids" ] || jq -e 'any(.[]; .conclusion != "action_required")' <<<"$runs" >/dev/null; then
+                return 0
+              fi
+              sleep 5
+            done
+            gh workflow run ci.yml --ref "$1"
+            echo "Dispatched CI on $1 ($2)"
+          }
+
+          # Starts CI, CodeQL, the secret scan and the docs site for the new main.
+          main_checks() {
+            local sha="$1" workflow
+            for workflow in ci.yml codeql.yml secrets.yml pages.yml; do
+              if [ "$(gh run list --workflow "$workflow" --commit "$sha" --json databaseId --jq length)" = 0 ]; then
+                gh workflow run "$workflow" --ref "$BASE" && echo "Dispatched $workflow on $BASE ($sha)"
+              fi
+            done
+          }
+
+          block() { # <number> <sha> <reason>
+            local marker="<!-- dependabot-queue:blocked:$2 -->"
+            gh pr edit "$1" --add-label needs-attention --add-assignee "$OWNER" >/dev/null
+            if ! has_comment "$1" "$marker"; then
+              gh pr comment "$1" --body "@$OWNER o auto-merge parou neste PR: $3
+
+          Commit: \`$2\`. Corrija o problema (ou feche o PR). A fila retoma sozinha quando chegar um commit novo; para mesclar este mesmo commit, remova o rótulo \`needs-attention\`.
+
+          $marker" >/dev/null
+            fi
+            summary "- #$1: **bloqueado** — $3"
+          }
+
+          prs=$(gh pr list --author app/dependabot --base "$BASE" --state open --limit 100 \
+            --json number,headRefName,headRefOid,labels,isDraft,mergeable,title \
+            --jq 'sort_by(.number)')
+          summary "### Dependabot queue"
+          summary ""
+          if [ "$(jq length <<<"$prs")" = 0 ]; then
+            summary "Nenhum PR do Dependabot aberto."
+            exit 0
+          fi
+
+          # 1. Classification.
+          while IFS= read -r pr; do
+            number=$(jq -r .number <<<"$pr")
+            if has_label "$pr" automerge || has_label "$pr" needs-review; then continue; fi
+            messages=$(gh api "repos/$GH_REPO/pulls/$number/commits" --paginate --jq '.[].commit.message')
+            if grep -q 'update-type: version-update:semver-\(patch\|minor\)' <<<"$messages" \
+              && ! grep -q 'update-type: version-update:semver-major' <<<"$messages"; then
+              gh pr edit "$number" --add-label automerge >/dev/null
+              summary "- #$number: patch/minor, entra na fila"
+            else
+              gh pr edit "$number" --add-label needs-review --add-assignee "$OWNER" >/dev/null
+              gh pr comment "$number" --body "@$OWNER atualização **major** (ou sem classificação do Dependabot): o auto-merge espera você.
+
+          - Para aprovar: adicione o rótulo \`automerge\`. A fila atualiza o PR com a \`main\`, espera o CI completo passar e mescla.
+          - Para recusar: feche o PR (\`@dependabot ignore this major version\` evita que ele volte).
+
+          <!-- dependabot-queue:needs-review -->" >/dev/null
+              summary "- #$number: major, aguardando revisão"
+            fi
+          done < <(jq -c '.[]' <<<"$prs")
+
+          # Labels may have changed above.
+          prs=$(gh pr list --author app/dependabot --base "$BASE" --state open --limit 100 \
+            --json number,headRefName,headRefOid,labels,isDraft,mergeable,title \
+            --jq 'sort_by(.number)')
+          base_sha=$(gh api "repos/$GH_REPO/commits/$BASE" --jq .sha)
+
+          # 2. One pull request in flight at a time.
+          while IFS= read -r pr; do
+            number=$(jq -r .number <<<"$pr")
+            branch=$(jq -r .headRefName <<<"$pr")
+            sha=$(jq -r .headRefOid <<<"$pr")
+            has_label "$pr" automerge || continue
+            if jq -e .isDraft <<<"$pr" >/dev/null; then summary "- #$number: rascunho"; continue; fi
+            if has_label "$pr" needs-attention; then
+              if has_comment "$number" "<!-- dependabot-queue:blocked:$sha -->"; then
+                summary "- #$number: aguardando o dono (needs-attention)"
+                continue
+              fi
+              gh pr edit "$number" --remove-label needs-attention >/dev/null
+              summary "- #$number: commit novo, saiu de needs-attention"
+            fi
+
+            authors=$(gh api "repos/$GH_REPO/pulls/$number/commits" --paginate --jq '.[].author.login // "unknown"' | sort -u)
+            if grep -qvxE "dependabot\[bot\]|$OWNER" <<<"$authors"; then
+              block "$number" "$sha" "há commits de outros autores ($(tr '\n' ' ' <<<"$authors"))."
+              continue
+            fi
+
+            behind=$(gh api "repos/$GH_REPO/compare/$base_sha...$sha" --jq .behind_by)
+            if [ "$behind" -gt 0 ]; then
+              if [ "$(jq -r .mergeable <<<"$pr")" != CONFLICTING ] \
+                && gh pr update-branch "$number" --rebase >/dev/null 2>&1; then
+                new_sha=$sha
+                for _ in $(seq 1 12); do
+                  new_sha=$(gh pr view "$number" --json headRefOid --jq .headRefOid)
+                  [ "$new_sha" != "$sha" ] && break
+                  sleep 5
+                done
+                ensure_ci "$branch" "$new_sha"
+                summary "- #$number: rebaseado na \`$BASE\` ($behind commit(s) atrás); CI iniciado — **em andamento**"
+                break
+              fi
+              marker="<!-- dependabot-queue:rebase:$base_sha -->"
+              if ! has_comment "$number" "$marker"; then
+                gh pr comment "$number" --body "@dependabot rebase
+
+          $marker" >/dev/null
+              fi
+              summary "- #$number: conflito com a \`$BASE\`; pedido rebase ao Dependabot"
+              continue
+            fi
+
+            status="" conclusion="" run_id=""
+            read -r status conclusion run_id <<<"$(ci_state "$sha")" || true
+            if [ -z "$status" ]; then
+              ensure_ci "$branch" "$sha"
+              summary "- #$number: sem CI no commit atual; CI iniciado — **em andamento**"
+              break
+            fi
+            if [ "$status" != completed ]; then
+              summary "- #$number: CI $status — **em andamento**"
+              break
+            fi
+
+            case "$conclusion" in
+              success)
+                others=$(other_checks "$sha")
+                if [ "$others" = pending ]; then
+                  summary "- #$number: CI verde, outros checks em andamento — **em andamento**"
+                  break
+                fi
+                if [ "$others" = failure ]; then
+                  block "$number" "$sha" "o CI passou, mas outro check (CodeQL, varredura de segredos ou status externo) falhou."
+                  continue
+                fi
+                if ! gh pr merge "$number" --squash --match-head-commit "$sha"; then
+                  summary "- #$number: o merge falhou; nova tentativa na próxima execução"
+                  break
+                fi
+                gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch" >/dev/null 2>&1 || true
+                summary "- #$number: **mesclado** ($(jq -r .title <<<"$pr"))"
+                sleep 5
+                base_sha=$(gh api "repos/$GH_REPO/commits/$BASE" --jq .sha)
+                main_checks "$base_sha"
+                ;;
+              cancelled|skipped|stale)
+                gh workflow run ci.yml --ref "$branch"
+                summary "- #$number: CI $conclusion; CI iniciado de novo — **em andamento**"
+                break
+                ;;
+              *)
+                attempt=$(gh api "repos/$GH_REPO/actions/runs/$run_id" --jq .run_attempt)
+                if [ "$attempt" -lt 2 ]; then
+                  gh run rerun "$run_id" --failed
+                  summary "- #$number: CI $conclusion; jobs com falha reexecutados (tentativa 2) — **em andamento**"
+                  break
+                fi
+                block "$number" "$sha" "o CI falhou duas vezes neste commit ([execução]($GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run_id))."
+                ;;
+            esac
+          done < <(jq -c '.[]' <<<"$prs")

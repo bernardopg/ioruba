@@ -1,5 +1,25 @@
 version: 2
 
+# Weekly dependency updates, merged without the owner (docs/guides/automation.md).
+#
+# Every ecosystem runs on Monday morning (America/Sao_Paulo) and groups its
+# updates so a normal week brings at most one pull request per ecosystem:
+#   - minor + patch: one group per ecosystem. The Dependabot queue
+#     (dependabot-queue.yml) labels it `automerge` and squash-merges it after
+#     the full CI passes on a commit that is up to date with main.
+#   - major: one separate group per ecosystem, labeled `needs-review`; the
+#     owner is assigned and mentioned, and approves by adding `automerge`.
+#   - security updates: their own group, same rules as above (patch/minor
+#     merge alone).
+# Groups touch different files (package-lock.json, Cargo.lock, workflows), so
+# they do not conflict with each other; the queue still merges them one at a
+# time and retests each against the new main. Once the queue is empty, the
+# release train (auto-release.yml) cuts the release.
+#
+# Cooldown waits a few days before proposing a freshly published version, to
+# skip compromised or broken releases; security updates ignore it. The
+# per-semver cooldown keys are not accepted for github-actions.
+
 updates:
   - package-ecosystem: npm
     directory: "/"
@@ -8,7 +28,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 5
+    rebase-strategy: auto
     commit-message:
       prefix: "chore"
       include: scope
@@ -16,33 +37,36 @@ updates:
       - dependencies
       - npm
     groups:
-      react:
-        patterns:
-          - react
-          - react-dom
-          - "@types/react"
-          - "@types/react-dom"
-        update-types:
-          - minor
-          - patch
       npm-minor-and-patch:
+        applies-to: version-updates
         patterns:
           - "*"
         update-types:
           - minor
           - patch
+      npm-major:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - major
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     cooldown:
-      default: 7
-      semver-major: 30
+      default-days: 7
+      semver-major-days: 30
 
   - package-ecosystem: cargo
     directory: "/apps/desktop/src-tauri"
     schedule:
       interval: weekly
       day: monday
-      time: "06:10"
+      time: "06:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 6
+    open-pull-requests-limit: 5
+    rebase-strategy: auto
     commit-message:
       prefix: "chore"
       include: scope
@@ -55,14 +79,25 @@ updates:
       - dependency-name: glib
     groups:
       cargo-minor-and-patch:
+        applies-to: version-updates
         patterns:
           - "*"
         update-types:
           - minor
           - patch
+      cargo-major:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - major
+      cargo-security:
+        applies-to: security-updates
+        patterns:
+          - "*"
     cooldown:
-      default: 7
-      semver-major: 30
+      default-days: 7
+      semver-major-days: 30
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -71,7 +106,8 @@ updates:
       day: monday
       time: "06:00"
       timezone: America/Sao_Paulo
-    open-pull-requests-limit: 8
+    open-pull-requests-limit: 5
+    rebase-strategy: auto
     commit-message:
       prefix: "chore"
       include: scope
@@ -81,11 +117,20 @@ updates:
     ignore:
       - dependency-name: dtolnay/rust-toolchain
     groups:
-      actions:
+      actions-minor-and-patch:
         patterns:
           - "*"
         exclude-patterns:
           - dtolnay/rust-toolchain
+        update-types:
+          - minor
+          - patch
+      actions-major:
+        patterns:
+          - "*"
+        exclude-patterns:
+          - dtolnay/rust-toolchain
+        update-types:
+          - major
     cooldown:
-      default: 7
-      semver-major: 30
+      default-days: 7

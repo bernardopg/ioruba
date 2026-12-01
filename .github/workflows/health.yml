@@ -1,0 +1,148 @@
+name: Health
+
+# Weekly health check of Ioruba as users get it, run on Sunday so problems show
+# up before Monday's Dependabot batch:
+#   - the full CI on main (catches drift nobody committed: a new stable Rust,
+#     a new runner image, an Arduino core or npm registry change);
+#   - the latest GitHub release: tag matches the code, every platform asset is
+#     there, and latest.json (the in-app updater feed) points at that version;
+#   - the AUR packages carry the latest version;
+#   - the documentation sites answer, and the Hostinger certificate is valid.
+#
+# A failure opens (or comments on) one `automation-alert` issue assigned to the
+# owner; the next passing run closes it.
+on:
+  schedule:
+    - cron: "0 12 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: health
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: CI on main
+    uses: ./.github/workflows/ci.yml
+    # actions: write is only declared by the "Automation" job of ci.yml, which
+    # is skipped here (github.workflow is "Health").
+    permissions:
+      actions: write
+      contents: read
+
+  published:
+    name: Published release and sites
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      DOCS_URL: ${{ vars.DOCS_SITE_URL || 'https://ioruba.bebitterbebetter.com.br' }}
+      PAGES_URL: https://bernardopg.github.io/ioruba/
+      MIN_TLS_DAYS: "14"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Latest release matches the code and has every asset
+        run: |
+          set -euo pipefail
+          release=$(gh release view --json tagName,assets,isDraft,isPrerelease)
+          tag=$(jq -r .tagName <<<"$release")
+          version=${tag#v}
+          echo "- Última release: $tag" >> "$GITHUB_STEP_SUMMARY"
+          code=$(jq -r .version package.json)
+          # main may already carry the next version, prepared but not yet released.
+          if [ "$code" != "$version" ]; then
+            echo "::warning::main declares $code, the latest release is $tag (release in progress?)"
+          fi
+          assets=$(jq -r '.assets[].name' <<<"$release")
+          missing=0
+          for pattern in '\.AppImage$' '\.deb$' '\.rpm$' '_x64-setup\.exe$' '\.msi$' '_aarch64\.app\.tar\.gz$' '_x64\.app\.tar\.gz$' '^latest\.json$' '^SHA256SUMS' '^ioruba-controller\.ino\.hex$'; do
+            if ! grep -qE "$pattern" <<<"$assets"; then
+              echo "::error::Release $tag has no asset matching $pattern"
+              missing=1
+            fi
+          done
+          [ "$missing" = 0 ]
+
+          feed=$(curl -fsSL --retry 3 --retry-all-errors https://github.com/bernardopg/ioruba/releases/latest/download/latest.json)
+          feed_version=$(jq -r .version <<<"$feed")
+          test "${feed_version#v}" = "$version" \
+            || { echo "::error::latest.json announces $feed_version, latest release is $version"; exit 1; }
+          echo "- Updater (latest.json): $feed_version" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: AUR packages carry the latest version
+        run: |
+          set -euo pipefail
+          version=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
+          info=$(curl -fsSL --retry 3 --retry-all-errors \
+            "https://aur.archlinux.org/rpc/v5/info?arg[]=ioruba-desktop&arg[]=ioruba-desktop-bin")
+          for pkg in ioruba-desktop ioruba-desktop-bin; do
+            aur=$(jq -r --arg p "$pkg" '.results[] | select(.Name == $p) | .Version' <<<"$info")
+            echo "- AUR $pkg: ${aur:-ausente}" >> "$GITHUB_STEP_SUMMARY"
+            case "$aur" in
+              "$version"-*) ;;
+              *) echo "::error::AUR $pkg is at '${aur:-missing}', expected $version"; exit 1 ;;
+            esac
+          done
+
+      - name: Documentation sites answer
+        run: |
+          set -euo pipefail
+          for url in "$DOCS_URL/" "$PAGES_URL"; do
+            code=$(curl -s -o /dev/null --retry 3 --retry-all-errors -w '%{http_code}' "$url")
+            echo "- $url: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+            test "$code" = 200 || { echo "::error::$url answered HTTP $code"; exit 1; }
+          done
+          host=${DOCS_URL#https://}
+          end=$(echo | openssl s_client -servername "$host" -connect "$host:443" 2>/dev/null \
+            | openssl x509 -noout -enddate | cut -d= -f2)
+          days=$(( ($(date -d "$end" +%s) - $(date +%s)) / 86400 ))
+          echo "- TLS $host: $days dias" >> "$GITHUB_STEP_SUMMARY"
+          [ "$days" -ge "$MIN_TLS_DAYS" ] || { echo "::error::TLS certificate of $host expires in $days days"; exit 1; }
+
+  report:
+    name: Report health
+    if: always()
+    needs:
+      - ci
+      - published
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Alert the owner
+        if: needs.ci.result != 'success' || needs.published.result != 'success'
+        uses: ./.github/actions/owner-alert
+        with:
+          key: health
+          state: open
+          title: Health check semanal falhou
+          body: >-
+            Health check semanal: CI na main =
+            ${{ needs.ci.result }}, release/AUR/sites = ${{ needs.published.result }}.
+            Veja o resumo da execução para o item que falhou.
+          token: ${{ github.token }}
+
+      - name: Close a previous alert
+        if: needs.ci.result == 'success' && needs.published.result == 'success'
+        uses: ./.github/actions/owner-alert
+        with:
+          key: health
+          state: resolved
+          token: ${{ github.token }}

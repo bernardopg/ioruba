@@ -120,6 +120,72 @@ jobs:
       - name: Prepare docs site source
         run: npm run docs:prepare-site
 
+  tauri-shell:
+    name: Tauri Shell Build (Linux)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    # Release-profile build of the real desktop binary (`tauri build
+    # --no-bundle`), the check CONTRIBUTING requires for desktop-shell changes.
+    # Dependency updates are exactly that, and the Dependabot queue merges only
+    # after this job passes, so a bump that breaks the shipped binary never
+    # reaches main.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          cache: npm
+
+      - name: Setup npm
+        run: npm install --global npm@12.2.2
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
+        with:
+          toolchain: stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: tauri-shell-release
+          workspaces: |
+            apps/desktop/src-tauri -> target
+
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            pkg-config \
+            libudev-dev \
+            libwebkit2gtk-4.1-dev \
+            libgtk-3-dev \
+            librsvg2-dev \
+            patchelf \
+            libayatana-appindicator3-dev
+
+      - name: Install NPM dependencies
+        run: npm ci
+
+      - name: Build the desktop binary
+        run: npm run desktop:tauri:build
+
+      - name: Check the binary links and loads its libraries
+        run: |
+          set -euo pipefail
+          binary=apps/desktop/src-tauri/target/release/ioruba-desktop
+          test -x "$binary"
+          if ldd "$binary" | grep 'not found'; then
+            echo "::error::ioruba-desktop has unresolved shared libraries"
+            exit 1
+          fi
+          echo "$(du -h "$binary" | cut -f1) $binary"
+
   firmware-host:
     name: Firmware Host Tests
     runs-on: ubuntu-latest
@@ -294,6 +360,9 @@ jobs:
       - name: Test package manager and updater manifests
         run: node --test scripts/packaging/*.test.mjs
 
+      - name: Test the release train version bump and CHANGELOG writer
+        run: npm run test:release
+
       # pwsh ships on ubuntu-latest runners. Report warnings for visibility but
       # only fail the gate on PSScriptAnalyzer errors.
       - name: PSScriptAnalyzer (install.ps1)
@@ -375,6 +444,13 @@ jobs:
           test -f .github/workflows/ci.yml
           test -f .github/workflows/release.yml
           test -f .github/workflows/pages.yml
+          test -f .github/workflows/dependabot-queue.yml
+          test -f .github/workflows/auto-release.yml
+          test -f .github/workflows/maintenance.yml
+          test -f .github/workflows/health.yml
+          test -f .github/actions/owner-alert/action.yml
+          test -f scripts/release/prepare-release.mjs
+          test -f docs/guides/automation.md
           test -f CONTRIBUTING.md
           test -f docs/guides/profile-examples.md
           test -f docs/debug/support.md
@@ -397,3 +473,75 @@ jobs:
           test ! -f .github/release-please-config.json
           test ! -f docs/config.yaml
           test ! -f .github/workflows/pages-docs.yml
+
+  # The single result the automation reads: success only when every job above
+  # passed (a skipped job counts as passed). The Dependabot queue merges a pull
+  # request only when this check is green on its exact head commit, and the
+  # release train only releases a green main.
+  result:
+    name: CI Result
+    if: always()
+    needs:
+      - desktop-and-shared
+      - tauri-shell
+      - firmware-host
+      - firmware
+      - firmware-arch
+      - scripts-lint
+      - native-audio-smoke
+      - repo-smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Check every job
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          {
+            echo "### CI Result"
+            echo "| Job | Result |"
+            echo "| --- | --- |"
+            jq -r 'to_entries[] | "| \(.key) | \(.value.result) |"' <<<"$NEEDS"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if jq -e 'any(.[]; .result != "success" and .result != "skipped")' <<<"$NEEDS" >/dev/null; then
+            echo "::error::At least one CI job failed or was cancelled"
+            exit 1
+          fi
+          echo "Every CI job passed."
+
+  # Hands off to the automation once the CI is decided. It only dispatches
+  # workflows from main (never from the pull request branch), and only in the
+  # standalone CI: when release.yml or health.yml reuse this workflow,
+  # github.workflow is the caller's name and the job is skipped.
+  #   - Dependabot branch, CI green or red: the queue merges, retries or alerts.
+  #   - main, CI green: the release train checks whether to release.
+  automation:
+    name: Automation
+    needs: result
+    if: >-
+      always() &&
+      github.workflow == 'CI' &&
+      (needs.result.result == 'success' || needs.result.result == 'failure') &&
+      (startsWith(github.head_ref || github.ref_name, 'dependabot/') ||
+       (github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.result.result == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the Dependabot queue or the release train
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [[ "$BRANCH" == dependabot/* ]]; then
+            gh workflow run dependabot-queue.yml --ref main
+            echo "::notice::Dependabot queue dispatched for $BRANCH"
+          else
+            gh workflow run auto-release.yml --ref main
+            echo "::notice::Release train dispatched for main"
+          fi

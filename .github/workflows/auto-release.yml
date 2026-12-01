@@ -1,0 +1,232 @@
+name: Release train
+
+# Cuts a release by itself once the week's Dependabot updates are on main.
+#
+# Runs when the CI of main passes (dispatched by the "Automation" job of
+# ci.yml), every 3 hours as a safety net, and by hand
+# (`gh workflow run auto-release.yml -f bump=minor`). It releases only when:
+#   - the repository variable AUTO_RELEASE is not "false" (the pause switch);
+#   - main has commits since the last tag, and at least one is a Dependabot
+#     update (or `force` is set on a manual run);
+#   - no Dependabot pull request is still in the queue (labeled `automerge`
+#     and not `needs-attention`): majors waiting for review and blocked pull
+#     requests do not hold the release back;
+#   - the newest Dependabot pull request was opened at least 2 hours ago, so
+#     Monday's batch (06:00-06:10 BRT) is complete;
+#   - the "CI Result" check is green on the main commit being released.
+#
+# Then it writes the release commit with scripts/release/prepare-release.mjs
+# (patch by default, minor when Unreleased has "### Added" or a feat commit,
+# never major), validates it, pushes it with an annotated tag in one atomic
+# push and dispatches release.yml for the tag. Pushes made with GITHUB_TOKEN
+# start no workflows, which is why the dispatch is explicit. Release failures
+# open an `automation-alert` issue (see the "report" job of release.yml).
+on:
+  schedule:
+    - cron: "41 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: Version bump (auto = minor for new features, otherwise patch)
+        type: choice
+        options: [auto, patch, minor]
+        default: auto
+      force:
+        description: Release even without a Dependabot update since the last tag
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: release-train
+  cancel-in-progress: false
+
+jobs:
+  train:
+    name: Release train
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: write
+      checks: read
+      contents: write
+      issues: write
+      pull-requests: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      AUTO_RELEASE: ${{ vars.AUTO_RELEASE }}
+      BUMP: ${{ inputs.bump || 'auto' }}
+      FORCE: ${{ inputs.force || false }}
+      EVENT: ${{ github.event_name }}
+      SETTLE_HOURS: "2"
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Decide whether to release
+        id: gate
+        run: |
+          set -euo pipefail
+          skip() { echo "::notice::Sem release agora: $*"; echo "- Sem release: $*" >> "$GITHUB_STEP_SUMMARY"; echo "release=false" >> "$GITHUB_OUTPUT"; exit 0; }
+
+          [ "${AUTO_RELEASE:-true}" != false ] || skip "variável AUTO_RELEASE=false (pausado)"
+
+          tag=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*')
+          commits=$(git rev-list --count "$tag"..HEAD)
+          [ "$commits" -gt 0 ] || skip "nenhum commit desde $tag"
+          if git log -1 --format=%s | grep -qE '^chore\(release\): prepare v'; then
+            skip "o último commit já é uma preparação de release"
+          fi
+          deps=$(git log --author='dependabot\[bot\]' --format=%H "$tag"..HEAD | wc -l)
+          if [ "$deps" -eq 0 ] && [ "$FORCE" != true ]; then
+            skip "nenhuma atualização do Dependabot desde $tag ($commits commit(s) manuais: use force para lançar)"
+          fi
+
+          queued=$(gh pr list --author app/dependabot --base main --state open --limit 100 --json number,labels \
+            --jq '[.[] | select(any(.labels[]; .name == "automerge") and (any(.labels[]; .name == "needs-attention") | not)) | .number] | join(", ")')
+          [ -z "$queued" ] || skip "fila do Dependabot ainda tem PR(s): $queued"
+
+          if [ "$EVENT" != workflow_dispatch ]; then
+            newest=$(gh pr list --author app/dependabot --base main --state all --limit 30 --json createdAt \
+              --jq 'map(.createdAt) | max // empty')
+            if [ -n "$newest" ] && [ $(( $(date +%s) - $(date -d "$newest" +%s) )) -lt $(( SETTLE_HOURS * 3600 )) ]; then
+              skip "o Dependabot abriu um PR às $newest; aguardando ${SETTLE_HOURS}h para a rodada terminar"
+            fi
+          fi
+
+          sha=$(git rev-parse HEAD)
+          ci=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CI%20Result&per_page=100" \
+            --jq '[.check_runs[] | select(.name == "CI Result")] | sort_by(.started_at) | last // empty | "\(.status) \(.conclusion)"')
+          case "$ci" in
+            "completed success") ;;
+            "")
+              if [ "$(gh run list --workflow ci.yml --commit "$sha" --json databaseId --jq length)" = 0 ]; then
+                gh workflow run ci.yml --ref main
+                skip "CI disparado para a main ($sha); o train roda de novo quando ele passar"
+              fi
+              skip "CI da main ainda sem resultado ($sha)" ;;
+            completed*) skip "CI da main falhou em $sha (alerta aberto pela manutenção)" ;;
+            *) skip "CI da main em andamento ($sha)" ;;
+          esac
+
+          {
+            echo "release=true"
+            echo "tag=$tag"
+            echo "sha=$sha"
+          } >> "$GITHUB_OUTPUT"
+          echo "Release: $commits commit(s) desde $tag, $deps do Dependabot, CI verde em $sha"
+
+      - name: Setup Node
+        if: steps.gate.outputs.release == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.13.1
+          cache: npm
+
+      - name: Setup npm
+        if: steps.gate.outputs.release == 'true'
+        run: npm install --global npm@12.2.2
+
+      - name: Prepare the release commit
+        id: prepare
+        if: steps.gate.outputs.release == 'true'
+        env:
+          LAST_TAG: ${{ steps.gate.outputs.tag }}
+        run: |
+          set -euo pipefail
+          git log --format='%H%x1f%an%x1f%B%x1e' "$LAST_TAG"..HEAD > "$RUNNER_TEMP/commits.log"
+          result=$(node scripts/release/prepare-release.mjs \
+            --commits "$RUNNER_TEMP/commits.log" --last-tag "$LAST_TAG" \
+            --bump "$BUMP" --date "$(TZ=America/Sao_Paulo date +%F)")
+          version=$(jq -r .version <<<"$result")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Release v$version ($(jq -r .bump <<<"$result"))"
+            echo
+            echo '```diff'
+            git diff -- CHANGELOG.md | head -80
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          git diff --stat
+
+      - name: Validate the release commit
+        if: steps.gate.outputs.release == 'true'
+        env:
+          VERSION: ${{ steps.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          for file in package.json apps/desktop/package.json apps/desktop/src-tauri/tauri.conf.json; do
+            test "$(jq -r .version "$file")" = "$VERSION" || { echo "::error::$file não está em $VERSION"; exit 1; }
+          done
+          test "$(jq -r '.packages["apps/desktop"].version' package-lock.json)" = "$VERSION"
+          grep -q "^version = \"$VERSION\"$" apps/desktop/src-tauri/Cargo.toml
+          grep -q "^## \[$VERSION\]" CHANGELOG.md
+          grep -q "^## \[$VERSION\]" docs/translations/pt-br/root/CHANGELOG.md
+          npm ci
+          npm run test:release
+          npm --workspace @ioruba/desktop run test -- src/lib/changelog.test.ts
+          npm run docs:prepare-site
+
+      - name: Commit, tag and push
+        if: steps.gate.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+          SHA: ${{ steps.gate.outputs.sha }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A -- CHANGELOG.md docs/translations/pt-br/root/CHANGELOG.md package.json package-lock.json \
+            apps/desktop/package.json apps/desktop/src-tauri/tauri.conf.json \
+            apps/desktop/src-tauri/Cargo.toml apps/desktop/src-tauri/Cargo.lock
+          git commit -m "chore(release): prepare $TAG" -m "Prepared by the release train after the Dependabot queue emptied and the CI of $SHA passed."
+          git tag -a "$TAG" -m "Ioruba $TAG"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          # Atomic: the commit and the tag land together, or neither does
+          # (main moved meanwhile: the next run starts over from the new main).
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" \
+            push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+          echo "::notice::$TAG publicado na main"
+
+      - name: Start the release and the docs site
+        if: steps.gate.outputs.release == 'true'
+        env:
+          TAG: ${{ steps.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          gh workflow run release.yml --ref main -f release_tag="$TAG"
+          gh workflow run pages.yml --ref main
+          sleep 10
+          url=$(gh run list --workflow release.yml --limit 1 --json url --jq '.[0].url')
+          echo "- Release iniciada: $url" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::Release $TAG iniciada: $url"
+
+      - name: Alert the owner
+        if: failure()
+        uses: ./.github/actions/owner-alert
+        with:
+          key: release-train
+          state: open
+          title: Release train falhou
+          body: >-
+            O release train não conseguiu preparar a release automática. Nada foi
+            publicado se a falha veio antes do passo "Commit, tag and push".
+            Corrija e rode `gh workflow run auto-release.yml`, ou faça a release à
+            mão (docs/guides/release-distribution.md).
+          token: ${{ github.token }}
+
+      - name: Close a previous alert
+        if: success() && steps.gate.outputs.release == 'true'
+        uses: ./.github/actions/owner-alert
+        with:
+          key: release-train
+          state: resolved
+          token: ${{ github.token }}

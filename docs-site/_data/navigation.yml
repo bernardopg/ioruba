@@ -23,6 +23,8 @@ en:
         url: /guides/audio-backend-contract.html
       - title: Release distribution
         url: /guides/release-distribution.html
+      - title: Repository automation
+        url: /guides/automation.html
       - title: Translation guide
         url: /guides/translation-guide.html
       - title: Support playbook

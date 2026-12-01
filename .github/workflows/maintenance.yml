@@ -1,0 +1,122 @@
+name: Maintenance
+
+# Hourly housekeeping that keeps main and the branch list aligned without
+# anyone looking. Metadata only: it never checks out or runs pull request code.
+#
+# Merges made with GITHUB_TOKEN (the Dependabot queue, the release train) send
+# no `push` or `closed` event: no workflow starts on main and the repository's
+# auto-delete skips their branches. This workflow covers both gaps:
+#   - deletes the head branch of every merged pull request whose tip is already
+#     on main and that no open pull request uses;
+#   - starts CI, CodeQL, the secret scan and the docs site for a main commit
+#     that has no run yet;
+#   - opens an `automation-alert` issue when the CI of main is red, and closes
+#     it when main is green again.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: maintenance
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Delete merged branches
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Delete head branches of merged pull requests
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          default_branch=$(gh api "repos/$GH_REPO" --jq .default_branch)
+          gh pr list --state merged --limit 300 --json headRefName,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | .headRefName' |
+          sort -u | while IFS= read -r branch; do
+            [ -n "$branch" ] && [ "$branch" != "$default_branch" ] || continue
+            gh api "repos/$GH_REPO/git/ref/heads/$branch" >/dev/null 2>&1 || continue
+            open=$(gh pr list --state open --head "$branch" --json number --jq length)
+            if [ "$open" != 0 ]; then
+              echo "Keeping $branch: an open pull request still uses it"
+              continue
+            fi
+            # Squash merges leave the branch tip outside main, so a merged
+            # pull request also counts when its head commit is the one merged.
+            status=$(gh api "repos/$GH_REPO/compare/$default_branch...$branch" --jq .status)
+            head=$(gh api "repos/$GH_REPO/git/ref/heads/$branch" --jq .object.sha)
+            merged_head=$(gh pr list --state merged --head "$branch" --limit 20 --json headRefOid \
+              --jq "any(.[]; .headRefOid == \"$head\")")
+            if [ "$status" = behind ] || [ "$status" = identical ] || [ "$merged_head" = true ]; then
+              gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+              echo "Deleted $branch"
+            else
+              echo "::warning::Keeping $branch: it has commits that were never merged ($status)"
+            fi
+          done
+
+  verify-main:
+    name: Check the newest main commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      checks: read
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+          persist-credentials: false
+
+      - name: Start missing checks and read the CI result
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          sha=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          for workflow in ci.yml codeql.yml secrets.yml pages.yml; do
+            runs=$(gh run list --workflow "$workflow" --commit "$sha" --json databaseId --jq length)
+            if [ "$runs" = 0 ]; then
+              gh workflow run "$workflow" --ref main
+              echo "Started $workflow for $sha"
+            fi
+          done
+          ci=$(gh api "repos/$GH_REPO/commits/$sha/check-runs?check_name=CI%20Result&per_page=100" \
+            --jq '[.check_runs[] | select(.name == "CI Result")] | sort_by(.started_at) | last // empty | .conclusion // "pending"')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "ci=${ci:-pending}" >> "$GITHUB_OUTPUT"
+          echo "CI Result of main ($sha): ${ci:-pending}"
+
+      - name: Alert the owner about a red main
+        if: steps.main.outputs.ci == 'failure' || steps.main.outputs.ci == 'timed_out'
+        uses: ./.github/actions/owner-alert
+        with:
+          key: main-ci
+          state: open
+          title: CI da main está vermelho
+          body: >-
+            O CI de `main` falhou no commit ${{ steps.main.outputs.sha }}. O release
+            train não lança enquanto a main estiver vermelha. Corrija com um PR, ou
+            reexecute o CI se a falha for instável.
+          token: ${{ github.token }}
+
+      - name: Close the alert when main is green
+        if: steps.main.outputs.ci == 'success'
+        uses: ./.github/actions/owner-alert
+        with:
+          key: main-ci
+          state: resolved
+          token: ${{ github.token }}
