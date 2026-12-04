@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.1](https://github.com/bernardopg/ioruba/compare/v1.11.0...v1.11.1) (2026-12-04)
+
+### Fixed
+
+- Version icon source names in the -bin PKGBUILD (#212).
+
 ## [1.11.0](https://github.com/bernardopg/ioruba/compare/v1.10.6...v1.11.0) (2026-12-01)
 
 ### Changed
@@ -927,7 +933,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial tagged baseline before the current Haskell-first productization pass
 
-[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.0...HEAD
+[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.1...HEAD
 [1.2.3]: https://github.com/bernardopg/ioruba/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/bernardopg/ioruba/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bernardopg/ioruba/compare/v1.2.0...v1.2.1
