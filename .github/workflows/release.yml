@@ -572,10 +572,13 @@ jobs:
           provides=('ioruba-desktop' 'ioruba')
           conflicts=('ioruba-desktop' 'ioruba')
           replaces=('ioruba')
+          # Toda fonte leva \${pkgver} no nome local: o makepkg reaproveita o
+          # arquivo que já está no clone do helper AUR, e um "ioruba.png" da
+          # versão anterior falhava no sha256 da nova a cada release.
           source=(
             "${APPIMAGE_ASSET_NAME}::https://github.com/bernardopg/ioruba/releases/download/v\${pkgver}/${APPIMAGE_ASSET_NAME}"
-            "ioruba.png::https://raw.githubusercontent.com/bernardopg/ioruba/v\${pkgver}/apps/desktop/src-tauri/icons/128x128.png"
-            "ioruba.svg::https://raw.githubusercontent.com/bernardopg/ioruba/v\${pkgver}/apps/desktop/src-tauri/icons/app-icon.svg"
+            "ioruba-\${pkgver}.png::https://raw.githubusercontent.com/bernardopg/ioruba/v\${pkgver}/apps/desktop/src-tauri/icons/128x128.png"
+            "ioruba-\${pkgver}.svg::https://raw.githubusercontent.com/bernardopg/ioruba/v\${pkgver}/apps/desktop/src-tauri/icons/app-icon.svg"
             "run-appimage-compat-\${pkgver}.sh::https://raw.githubusercontent.com/bernardopg/ioruba/v\${pkgver}/scripts/run-appimage-compat.sh"
           )
           # makepkg reconhece o payload squashfs e tenta extrair AppImages por
@@ -595,8 +598,8 @@ jobs:
           package() {
             install -Dm755 "\${srcdir}/${APPIMAGE_ASSET_NAME}" "\${pkgdir}/opt/ioruba/ioruba.AppImage"
             install -Dm755 "\${srcdir}/run-appimage-compat-\${pkgver}.sh" "\${pkgdir}/opt/ioruba/run-appimage-compat.sh"
-            install -Dm644 "\${srcdir}/ioruba.png" "\${pkgdir}/usr/share/icons/hicolor/128x128/apps/ioruba.png"
-            install -Dm644 "\${srcdir}/ioruba.svg" "\${pkgdir}/usr/share/icons/hicolor/scalable/apps/ioruba.svg"
+            install -Dm644 "\${srcdir}/ioruba-\${pkgver}.png" "\${pkgdir}/usr/share/icons/hicolor/128x128/apps/ioruba.png"
+            install -Dm644 "\${srcdir}/ioruba-\${pkgver}.svg" "\${pkgdir}/usr/share/icons/hicolor/scalable/apps/ioruba.svg"
 
             install -dm755 "\${pkgdir}/usr/share/applications"
             cat > "\${pkgdir}/usr/share/applications/io.ioruba.desktop.desktop" <<'DESKTOP'
@@ -646,8 +649,8 @@ jobs:
             "$(printf '\t')depends = webkit2gtk-4.1" \
             "$(printf '\t')depends = libayatana-appindicator" \
             "$(printf '\t')source = ${APPIMAGE_ASSET_NAME}::https://github.com/bernardopg/ioruba/releases/download/v${VERSION}/${APPIMAGE_ASSET_NAME}" \
-            "$(printf '\t')source = ioruba.png::https://raw.githubusercontent.com/bernardopg/ioruba/v${VERSION}/apps/desktop/src-tauri/icons/128x128.png" \
-            "$(printf '\t')source = ioruba.svg::https://raw.githubusercontent.com/bernardopg/ioruba/v${VERSION}/apps/desktop/src-tauri/icons/app-icon.svg" \
+            "$(printf '\t')source = ioruba-${VERSION}.png::https://raw.githubusercontent.com/bernardopg/ioruba/v${VERSION}/apps/desktop/src-tauri/icons/128x128.png" \
+            "$(printf '\t')source = ioruba-${VERSION}.svg::https://raw.githubusercontent.com/bernardopg/ioruba/v${VERSION}/apps/desktop/src-tauri/icons/app-icon.svg" \
             "$(printf '\t')source = run-appimage-compat-${VERSION}.sh::https://raw.githubusercontent.com/bernardopg/ioruba/v${VERSION}/scripts/run-appimage-compat.sh" \
             "$(printf '\t')noextract = ${APPIMAGE_ASSET_NAME}" \
             "$(printf '\t')sha256sums = ${APPIMAGE_SHA256}" \
