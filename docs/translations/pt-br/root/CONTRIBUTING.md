@@ -17,7 +17,7 @@ Protocolo e matemática de runtime pertencem ao shared. Componentes devem usar o
 
 ## Setup
 
-Ferramentas de build: Node.js >=26.13.1, npm >=12.2.2 e Rust >=1.100.0.
+Ferramentas de build: Node.js >=26.14.0, npm >=12.2.3 e Rust >=1.100.1.
 
 ```bash
 npm install

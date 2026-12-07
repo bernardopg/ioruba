@@ -209,7 +209,7 @@ para que o app e os testes compartilhem um único comportamento.
 
 ## Desenvolva
 
-Requer Node.js 26.13+ com npm 12.2+, Rust estável (1.100+), as
+Requer Node.js 26.14+ com npm 12.2+, Rust estável (1.100+), as
 [bibliotecas do Tauri para Linux](https://v2.tauri.app/start/prerequisites/) e
 o `arduino-cli` para compilar o firmware.
 

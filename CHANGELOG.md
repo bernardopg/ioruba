@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Tauri 2.13 (tauri-build 2.8, wry 0.58, tao 0.38, tray-icon 0.27, muda 0.22). On Linux the runtime now resolves gtk-rs 0.19 / glib 0.22 (still GTK3 and WebKitGTK 4.1), so the vendored `glib` 0.18.5 security backport for `RUSTSEC-2024-0429`, its `[patch.crates-io]` override, the CI guard and the Dependabot `glib` ignore were removed.
+- Updated Rust crates: `tauri-plugin-dialog` 2.9.0, `tauri-plugin-serialplugin` 4.2.6, `windows` 0.101.0, `auto-launch` 0.6.1, `serde_json` 1.0.157, plus compatible transitive updates (`zip` 9.9.0 among them). Rust floor (`rust-version`) 1.100.0 → 1.100.1.
+- Updated npm packages: `@tauri-apps/api` and `@tauri-apps/cli` 2.13.0, `vite` 8.4.1, `vitest` and `@vitest/coverage-v8` 5.1.2, `lucide-react` 1.88.0, `@radix-ui/react-switch` 1.4.3, `@radix-ui/react-tabs` 1.2.3, `tailwind-merge` 3.7.3, `@vitejs/plugin-react` 6.3.1, `@fontsource/*` 5.3.1 and type packages.
+- Toolchain: Node.js 26.13.1 → 26.14.0 and npm 12.2.2 → 12.2.3 (`.nvmrc`, engines, `packageManager`, workflows, contributor guides).
+- Updated GitHub Actions: `actions/setup-node` 7.1.0 → 7.2.0, `softprops/action-gh-release` 3.0.4 → 3.0.5.
+
 ## [1.11.1](https://github.com/bernardopg/ioruba/compare/v1.11.0...v1.11.1) (2026-12-04)
 
 ### Fixed

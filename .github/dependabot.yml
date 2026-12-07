@@ -73,10 +73,6 @@ updates:
     labels:
       - dependencies
       - rust
-    ignore:
-      # Vendorizado com patch local em src-tauri/vendor via [patch.crates-io];
-      # bump de spec sem re-vendorizar quebraria o backport (glib 0.18.x).
-      - dependency-name: glib
     groups:
       cargo-minor-and-patch:
         applies-to: version-updates
