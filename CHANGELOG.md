@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.2](https://github.com/bernardopg/ioruba/compare/v1.11.1...v1.11.2) (2026-12-07)
+
 ### Changed
 
 - Tauri 2.13 (tauri-build 2.8, wry 0.58, tao 0.38, tray-icon 0.27, muda 0.22). On Linux the runtime now resolves gtk-rs 0.19 / glib 0.22 (still GTK3 and WebKitGTK 4.1), so the vendored `glib` 0.18.5 security backport for `RUSTSEC-2024-0429`, its `[patch.crates-io]` override, the CI guard and the Dependabot `glib` ignore were removed.
@@ -941,7 +943,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial tagged baseline before the current Haskell-first productization pass
 
-[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.1...HEAD
+[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.2...HEAD
 [1.2.3]: https://github.com/bernardopg/ioruba/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/bernardopg/ioruba/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bernardopg/ioruba/compare/v1.2.0...v1.2.1

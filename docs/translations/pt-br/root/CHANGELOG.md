@@ -11,6 +11,8 @@ e este projeto segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.11.2](https://github.com/bernardopg/ioruba/compare/v1.11.1...v1.11.2) (2026-12-07)
+
 ### Alterado
 
 - Tauri 2.13 (tauri-build 2.8, wry 0.58, tao 0.38, tray-icon 0.27, muda 0.22). No Linux o runtime agora resolve gtk-rs 0.19 / glib 0.22 (ainda GTK3 e WebKitGTK 4.1), então o backport de segurança vendorizado do `glib` 0.18.5 para o `RUSTSEC-2024-0429`, o override em `[patch.crates-io]`, a guarda do CI e o ignore do `glib` no Dependabot foram removidos.
