@@ -87,7 +87,7 @@ cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml <test_name>
 
 The reusable `.github/workflows/ci.yml` workflow contains these jobs:
 
-- **Desktop And Shared:** Node 22 install, npm audit, TypeScript checks, tests with coverage, Rust format/clippy/tests, RustSec audit, vendored glib patch guard, frontend build, and docs generation.
+- **Desktop And Shared:** Node 26 install, npm audit, TypeScript checks, tests with coverage, Rust format/clippy/tests, RustSec audit, frontend build, and docs generation.
 - **Firmware Host Tests:** pure C++ config-parser tests for default and wide/12-bit configurations.
 - **Firmware AVR matrix:** Nano, Uno, Mega, Leonardo, and Micro.
 - **Firmware architecture matrix:** ESP32, RP2040/Pico, and ESP8266.
@@ -339,14 +339,6 @@ selectors, parses their contents and checks cancellation. No logout/reboot is
 performed. This verifies the launch entry and execution path, not a new session
 started by the compositor. The menu is activated through its dbusmenu protocol;
 pixel hit testing of the panel icon is not part of the suite.
-
-### Vendored updater security backport
-
-`npm run rust:test` also executes the upstream updater unit tests, including
-signature/payload validation. The crate is an explicit workspace member for
-these dev-dependencies. Native macOS/Windows CI runs the same test target.
-See [vendor provenance and removal conditions](apps/desktop/src-tauri/vendor/README.md#updater-2140-zip-9-backport).
-A clean cargo audit is required; do not add advisory exceptions for zip.
 
 For release artifact smoke tests, set `IORUBA_BINARY` to the extracted packaged
 executable and `IORUBA_EXPECT_VERSION` to the published version. The native boot

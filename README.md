@@ -206,7 +206,7 @@ its tests share one behaviour.
 
 ## Develop
 
-Requires Node.js 26.13+ with npm 12.2+, stable Rust (1.100+), the
+Requires Node.js 26.14+ with npm 12.2+, stable Rust (1.100+), the
 [Tauri Linux libraries](https://v2.tauri.app/start/prerequisites/), and
 `arduino-cli` for firmware builds.
 

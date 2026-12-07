@@ -33,13 +33,13 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.13.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Setup npm
-        run: npm install --global npm@12.2.2
+        run: npm install --global npm@12.2.3
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1
@@ -97,23 +97,6 @@ jobs:
           cargo install cargo-audit --locked --version 0.23.0
           cargo audit --file apps/desktop/src-tauri/Cargo.lock
 
-      - name: Check glib vendor patch is still required
-        shell: bash
-        run: |
-          # The vendored glib-0.18.5 backports GHSA-wrw7-89jp-8q8g while the
-          # Tauri Linux stack resolves through the GTK3 glib 0.18.x line. When
-          # upstream moves to glib >= 0.20 this gate fails so we remember to
-          # drop the vendor override (see apps/desktop/src-tauri/vendor/README.md).
-          set -euo pipefail
-          lock="apps/desktop/src-tauri/Cargo.lock"
-          versions="$(awk '/^name = "glib"$/{f=1;next} f&&/^version = /{gsub(/[",]/,"");print $3;f=0}' "$lock")"
-          echo "Resolved glib versions:"
-          echo "${versions}"
-          if echo "${versions}" | grep -qvE '^0\.18\.'; then
-            echo "::error::glib resolved outside 0.18.x — drop the vendored glib-0.18.5 patch in Cargo.toml and remove vendor/glib-0.18.5."
-            exit 1
-          fi
-
       - name: Build desktop app
         run: npm run desktop:build
 
@@ -137,13 +120,13 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.13.1
+          node-version: 26.14.0
           cache: npm
 
       - name: Setup npm
-        run: npm install --global npm@12.2.2
+        run: npm install --global npm@12.2.3
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8 # v1

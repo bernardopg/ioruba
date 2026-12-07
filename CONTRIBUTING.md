@@ -26,7 +26,7 @@ Protocol and knob-to-value behavior belong in `packages/shared`; components shou
 
 Prerequisites are listed in the [README](README.md#develop). Install dependencies from the repository root:
 
-Build tools: Node.js >=26.13.1, npm >=12.2.2 and Rust >=1.100.0.
+Build tools: Node.js >=26.14.0, npm >=12.2.3 and Rust >=1.100.1.
 
 ```bash
 npm install
