@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.11.3](https://github.com/bernardopg/ioruba/compare/v1.11.2...v1.11.3) (2026-12-21)
+
+### Changed
+
+- Updated npm packages: `marked` from 18.4.0 to 18.4.1, `@radix-ui/react-switch` from 1.4.3 to 1.4.4, `@radix-ui/react-tabs` from 1.2.3 to 1.2.4, `lucide-react` from 1.88.0 to 1.91.0, `@tauri-apps/cli` from 2.13.0 to 2.13.1, `@types/node` from 26.6.11 to 26.6.12, `jsdom` from 31.0.1 to 31.3.0, `vite` from 8.4.1 to 8.4.2.
+- Updated Rust crates: `serde` from 1.0.229 to 1.0.230, `tauri` from 2.13.0 to 2.13.1, `tauri-build` from 2.8.0 to 2.8.1.
+- Updated GitHub Actions: `github/codeql-action/init` from 4.39.5 to 4.39.6, `github/codeql-action/analyze` from 4.39.5 to 4.39.6, `softprops/action-gh-release` from 3.0.5 to 3.0.6.
+
 ## [1.11.2](https://github.com/bernardopg/ioruba/compare/v1.11.1...v1.11.2) (2026-12-07)
 
 ### Changed
@@ -943,7 +951,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Initial tagged baseline before the current Haskell-first productization pass
 
-[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.2...HEAD
+[Unreleased]: https://github.com/bernardopg/ioruba/compare/v1.11.3...HEAD
 [1.2.3]: https://github.com/bernardopg/ioruba/compare/v1.2.2...v1.2.3
 [1.2.2]: https://github.com/bernardopg/ioruba/compare/v1.2.1...v1.2.2
 [1.2.1]: https://github.com/bernardopg/ioruba/compare/v1.2.0...v1.2.1

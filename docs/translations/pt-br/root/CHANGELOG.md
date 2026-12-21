@@ -11,6 +11,14 @@ e este projeto segue [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.11.3](https://github.com/bernardopg/ioruba/compare/v1.11.2...v1.11.3) (2026-12-21)
+
+### Alterado
+
+- Atualizados pacotes npm: `marked` de 18.4.0 para 18.4.1, `@radix-ui/react-switch` de 1.4.3 para 1.4.4, `@radix-ui/react-tabs` de 1.2.3 para 1.2.4, `lucide-react` de 1.88.0 para 1.91.0, `@tauri-apps/cli` de 2.13.0 para 2.13.1, `@types/node` de 26.6.11 para 26.6.12, `jsdom` de 31.0.1 para 31.3.0, `vite` de 8.4.1 para 8.4.2.
+- Atualizados crates Rust: `serde` de 1.0.229 para 1.0.230, `tauri` de 2.13.0 para 2.13.1, `tauri-build` de 2.8.0 para 2.8.1.
+- Atualizadas GitHub Actions: `github/codeql-action/init` de 4.39.5 para 4.39.6, `github/codeql-action/analyze` de 4.39.5 para 4.39.6, `softprops/action-gh-release` de 3.0.5 para 3.0.6.
+
 ## [1.11.2](https://github.com/bernardopg/ioruba/compare/v1.11.1...v1.11.2) (2026-12-07)
 
 ### Alterado
